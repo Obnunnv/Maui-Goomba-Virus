@@ -35,6 +35,17 @@ class ClipboardTimeoutError(RuntimeError):
     """The clipboard backend hung and was killed; retrying will not help."""
 
 
+# platform.system() values mapped to the Platform enum. Note the Windows
+# enum value is "win32" while platform.system() reports "Windows" - a direct
+# Platform(system) lookup silently failed on Windows.
+_SYSTEM_TO_PLATFORM = {
+    'linux': Platform.LINUX,
+    'darwin': Platform.MACOS,
+    'windows': Platform.WINDOWS,
+    'win32': Platform.WINDOWS,
+}
+
+
 @dataclass
 class ClipboardCapabilities:
     """Capabilities of the clipboard system."""
@@ -50,10 +61,7 @@ class ClipboardManager:
     def __init__(self, config: dict[str, Any]):
         self.config = config
         system = platform.system().lower()
-        try:
-            self._platform = Platform(system)
-        except ValueError:
-            self._platform = Platform.UNKNOWN
+        self._platform = _SYSTEM_TO_PLATFORM.get(system, Platform.UNKNOWN)
         self._capabilities: ClipboardCapabilities | None = None
         self._last_content: bytes | None = None
         self._last_mime: str | None = None

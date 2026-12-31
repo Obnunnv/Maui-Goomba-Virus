@@ -41,6 +41,31 @@ def manager():
     return ClipboardManager({'monitor': False})
 
 
+class TestPlatformDetection:
+    """platform.system() -> Platform mapping."""
+
+    def test_windows_maps_to_windows_platform(self):
+        """Regression: Platform('windows') raised ValueError (enum is 'win32'),
+        silently disabling the clipboard on Windows."""
+        from src.clipboard.manager import _SYSTEM_TO_PLATFORM
+        assert _SYSTEM_TO_PLATFORM['windows'] == Platform.WINDOWS
+        assert _SYSTEM_TO_PLATFORM['win32'] == Platform.WINDOWS
+
+    def test_all_system_values_mapped(self):
+        from src.clipboard.manager import _SYSTEM_TO_PLATFORM
+        for system in ('linux', 'darwin', 'windows', 'win32'):
+            assert system in _SYSTEM_TO_PLATFORM
+
+    def test_unknown_system_maps_to_unknown(self):
+        from src.clipboard.manager import _SYSTEM_TO_PLATFORM
+        assert _SYSTEM_TO_PLATFORM.get('freebsd', Platform.UNKNOWN) == Platform.UNKNOWN
+
+    def test_manager_init_uses_mapping(self):
+        with patch('src.clipboard.manager.platform.system', return_value='Windows'):
+            mgr = ClipboardManager({'monitor': False})
+        assert mgr.platform == Platform.WINDOWS
+
+
 class TestCapabilities:
     """Capability detection per platform."""
 

@@ -111,6 +111,32 @@ scheduling:
   idle_threshold: 10
   # Maximum concurrent destinations
   max_concurrent: 3
+  # Per-action timeout in seconds (a hung provider is cancelled, never waited on)
+  action_timeout: 60
+  # Retries with alternative methods after a failure (0 disables)
+  max_retries: 1
+  # Delay between retry attempts (seconds)
+  retry_delay: 0.5
+  # Consecutive failures before a destination enters cooldown
+  max_consecutive_failures: 5
+  # Base cooldown after threshold failures (doubles per extra failure)
+  cooldown_base_seconds: 60
+  # Maximum cooldown (seconds)
+  cooldown_cap_seconds: 1800
+
+# File system destinations
+file_system:
+  # Directory for persisted image copies
+  output_dir: "~/Pictures/RelentlessImages"
+  # Skip writing when the image is unchanged since the last write
+  skip_duplicates: true
+  # Maximum generated files kept per directory (0 = unlimited)
+  max_files: 200
+
+# Wallpaper destination (enable via destinations.widgets or --widgets)
+wallpaper:
+  # Stable location for the wallpaper copy
+  path: "~/.local/share/relentless-image-persistence/wallpaper"
 
 # UI Settings
 ui:

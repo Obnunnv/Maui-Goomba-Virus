@@ -1,24 +1,43 @@
 """
 Browser automation for Relentless Image Persistence Automation.
+
+Two backends are supported:
+- CDPBrowserAutomation: talks to Chromium-based browsers over the Chrome
+  DevTools Protocol (HTTP + WebSocket). Lightweight, reuses a running
+  browser when a debug port is available.
+- WebDriverBrowserAutomation: Playwright (preferred) or Selenium fallback.
+
+Design notes:
+- All HTTP calls have timeouts so a wedged browser cannot hang the engine.
+- HTML pages are written into a per-session temp directory that is removed
+  on cleanup(); files are never deleted while a page may still be loading.
+- A browser process we launched ourselves is terminated on cleanup(); a
+  pre-existing browser the user had open is never touched.
 """
 from __future__ import annotations
+
 import asyncio
 import json
 import os
 import shutil
 import tempfile
-import base64
-from pathlib import Path
-from typing import Optional, List, Dict, Any, Set
 from dataclasses import dataclass, field
-from urllib.parse import urlparse
+from pathlib import Path
+from typing import Any, ClassVar
 
-from ..core.types import BrowserAutomation, ImageInfo, Platform
-from ..utils.logging import get_logger
+from ..core.types import BrowserAutomation, ImageInfo
 from ..platform_adapter import get_current_platform
-
+from ..utils.logging import get_logger
 
 logger = get_logger(__name__)
+
+# Browsers that speak the Chromium DevTools Protocol.
+CHROMIUM_BROWSERS = {'chrome', 'chromium', 'edge', 'brave', 'vivaldi', 'opera', 'whale'}
+
+# HTTP timeout for CDP REST endpoints (seconds).
+CDP_HTTP_TIMEOUT = 5.0
+# WebSocket operations timeout (seconds).
+CDP_WS_TIMEOUT = 10.0
 
 
 @dataclass
@@ -35,14 +54,14 @@ class BrowserSession:
     """Represents a browser session."""
     browser: str
     profile: str
-    tabs: List[BrowserTab] = field(default_factory=list)
-    process_id: Optional[int] = None
+    tabs: list[BrowserTab] = field(default_factory=list)
+    process_id: int | None = None
 
 
 class BrowserDetector:
     """Detect available browsers on the system."""
-    
-    BROWSERS = {
+
+    BROWSERS: ClassVar[dict[str, dict[str, list[str]]]] = {
         'chrome': {
             'linux': ['google-chrome', 'chromium', 'chromium-browser'],
             'darwin': ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'],
@@ -72,13 +91,13 @@ class BrowserDetector:
             'win32': ['vivaldi.exe'],
         },
     }
-    
+
     @classmethod
-    def detect_browsers(cls) -> Dict[str, List[str]]:
+    def detect_browsers(cls) -> dict[str, list[str]]:
         """Detect available browsers."""
         current_platform = get_current_platform().value
         detected = {}
-        
+
         for browser, paths in cls.BROWSERS.items():
             platform_paths = paths.get(current_platform, [])
             found = []
@@ -87,11 +106,11 @@ class BrowserDetector:
                     found.append(path)
             if found:
                 detected[browser] = found
-        
+
         return detected
-    
+
     @classmethod
-    def get_default_browser(cls) -> Optional[str]:
+    def get_default_browser(cls) -> str | None:
         """Get the default browser."""
         detected = cls.detect_browsers()
         # Preference order
@@ -99,456 +118,614 @@ class BrowserDetector:
         for browser in preference:
             if browser in detected:
                 return browser
-        return list(detected.keys())[0] if detected else None
+        return next(iter(detected.keys())) if detected else None
 
 
 class CDPBrowserAutomation(BrowserAutomation):
     """Browser automation using Chrome DevTools Protocol."""
-    
-    def __init__(self, config: Dict[str, Any]):
+
+    def __init__(self, config: dict[str, Any]):
         self.config = config
-        self._browser: Optional[str] = None
-        self._debug_port = 9222
-        self._ws_url: Optional[str] = None
+        self._browser: str | None = None
+        self._debug_port = int(config.get('debug_port', 9222))
+        self._ws_url: str | None = None
         self._initialized = False
-        self._tabs: List[BrowserTab] = []
-        self._session: Optional[BrowserSession] = None
-    
+        self._tabs: list[BrowserTab] = []
+        self._session: BrowserSession | None = None
+        self._launched_proc: asyncio.subprocess.Process | None = None
+        self._html_dir: Path | None = None
+        self._msg_id = 0
+
+    # -- lifecycle ---------------------------------------------------------
+
     async def initialize(self) -> bool:
         """Initialize browser automation."""
         # Detect browser
         preferred = self.config.get('preferred', 'auto')
         detected = BrowserDetector.detect_browsers()
-        
+
         if preferred != 'auto' and preferred in detected:
             self._browser = preferred
         else:
             self._browser = BrowserDetector.get_default_browser()
-        
+
         if not self._browser:
             logger.warning("No supported browser found")
             return False
-        
+
+        # The CDP backend only works with Chromium-based browsers.
+        if self._browser not in CHROMIUM_BROWSERS:
+            logger.debug(f"{self._browser} does not speak CDP; skipping CDP backend")
+            return False
+
         # Try to connect to existing browser or launch new one
         if self.config.get('reuse_sessions', True):
             await self._connect_existing()
-        
+
         if not self._ws_url:
             await self._launch_browser()
-        
+
         if self._ws_url:
             self._initialized = True
+            self._html_dir = Path(tempfile.mkdtemp(prefix='relentless-browser-'))
             logger.info(f"Browser automation initialized: {self._browser}")
             return True
-        
+
         return False
-    
+
     async def _connect_existing(self) -> None:
-        """Try to connect to existing browser with debug port."""
-        try:
-            import aiohttp
-            async with aiohttp.ClientSession() as session:
-                async with session.get(f'http://localhost:{self._debug_port}/json/version') as resp:
-                    if resp.status == 200:
-                        data = await resp.json()
-                        self._ws_url = data.get('webSocketDebuggerUrl')
-                        logger.debug(f"Connected to existing browser: {self._ws_url}")
-        except Exception:
-            pass
-    
+        """Try to connect to an existing browser with a debug port."""
+        data = await self._http_json('GET', '/json/version')
+        if isinstance(data, dict):
+            ws_url = data.get('webSocketDebuggerUrl')
+            if ws_url:
+                self._ws_url = ws_url
+                logger.debug(f"Connected to existing browser: {ws_url}")
+
     async def _launch_browser(self) -> None:
-        """Launch browser with debug port."""
+        """Launch a Chromium browser with the remote debugging port."""
         browser_paths = {
-            'chrome': ['google-chrome', 'chromium', 'chromium-browser'],
-            'firefox': ['firefox'],  # Firefox uses different protocol
-            'edge': ['microsoft-edge', 'edge'],
-            'brave': ['brave-browser', 'brave'],
-            'vivaldi': ['vivaldi', 'vivaldi-stable'],
+            'chrome': ['google-chrome', 'chromium', 'chromium-browser',
+                       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'],
+            'chromium': ['chromium', 'chromium-browser'],
+            'edge': ['microsoft-edge', 'edge',
+                     '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'],
+            'brave': ['brave-browser', 'brave',
+                      '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'],
+            'vivaldi': ['vivaldi', 'vivaldi-stable',
+                        '/Applications/Vivaldi.app/Contents/MacOS/Vivaldi'],
         }
-        
+
         paths = browser_paths.get(self._browser, [])
         for path in paths:
-            if shutil.which(path):
-                try:
-                    # Launch with remote debugging
-                    args = [
-                        path,
-                        f'--remote-debugging-port={self._debug_port}',
-                        '--no-first-run',
-                        '--no-default-browser-check',
-                        '--disable-extensions',
-                    ]
-                    
-                    # Use existing profile if possible
-                    profile_dir = Path.home() / f'.config/relentless-browser-{self._browser}'
-                    profile_dir.mkdir(parents=True, exist_ok=True)
-                    args.append(f'--user-data-dir={profile_dir}')
-                    
-                    proc = await asyncio.create_subprocess_exec(
-                        *args,
-                        stdout=asyncio.subprocess.DEVNULL,
-                        stderr=asyncio.subprocess.DEVNULL
-                    )
-                    
-                    # Wait for debug port
-                    await asyncio.sleep(2)
+            if not (shutil.which(path) or Path(path).exists()):
+                continue
+            try:
+                args = [
+                    path,
+                    f'--remote-debugging-port={self._debug_port}',
+                    '--no-first-run',
+                    '--no-default-browser-check',
+                    '--disable-extensions',
+                ]
+
+                # Use a dedicated profile so we never touch the user's browser data.
+                profile_dir = Path.home() / f'.config/relentless-browser-{self._browser}'
+                profile_dir.mkdir(parents=True, exist_ok=True)
+                args.append(f'--user-data-dir={profile_dir}')
+
+                proc = await asyncio.create_subprocess_exec(
+                    *args,
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL
+                )
+                self._launched_proc = proc
+
+                # Wait (bounded) for the debug port to come up.
+                for _ in range(20):
+                    await asyncio.sleep(0.25)
                     await self._connect_existing()
-                    
                     if self._ws_url:
-                        self._session = BrowserSession(
-                            browser=self._browser,
-                            profile=str(profile_dir),
-                            process_id=proc.pid
-                        )
-                        return
-                except Exception as e:
-                    logger.debug(f"Failed to launch {path}: {e}")
-    
+                        break
+
+                if self._ws_url:
+                    self._session = BrowserSession(
+                        browser=self._browser,
+                        profile=str(profile_dir),
+                        process_id=proc.pid
+                    )
+                    return
+
+                # This binary did not give us a debug port; do not leave it running.
+                await self._terminate_launched()
+            except Exception as e:
+                logger.debug(f"Failed to launch {path}: {e}")
+                await self._terminate_launched()
+
+    async def _terminate_launched(self) -> None:
+        """Terminate a browser process we launched (never a user's browser)."""
+        proc = self._launched_proc
+        self._launched_proc = None
+        if proc is None or proc.returncode is not None:
+            return
+        try:
+            proc.terminate()
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=3.0)
+            except asyncio.TimeoutError:
+                proc.kill()
+                await asyncio.wait_for(proc.wait(), timeout=2.0)
+        except (ProcessLookupError, OSError):
+            pass
+
     async def cleanup(self) -> None:
         """Cleanup browser resources."""
         self._initialized = False
         self._ws_url = None
         self._tabs.clear()
-    
+
+        # Remove session HTML files we created.
+        if self._html_dir:
+            try:
+                shutil.rmtree(self._html_dir, ignore_errors=True)
+            except OSError:
+                pass
+            self._html_dir = None
+
+        # Only kill a browser we launched ourselves.
+        await self._terminate_launched()
+
+    # -- CDP helpers ---------------------------------------------------------
+
+    def _next_id(self) -> int:
+        self._msg_id += 1
+        return self._msg_id
+
+    async def _http_json(self, method: str, path: str, **kwargs) -> Any | None:
+        """Perform a CDP HTTP REST call with a timeout."""
+        try:
+            import aiohttp
+            timeout = aiohttp.ClientTimeout(total=CDP_HTTP_TIMEOUT)
+            async with aiohttp.ClientSession(timeout=timeout) as session, \
+                    session.request(method, f'http://localhost:{self._debug_port}{path}', **kwargs) as resp:
+                if resp.status == 200:
+                    return await resp.json()
+                logger.debug(f"CDP HTTP {method} {path} -> {resp.status}")
+        except Exception as e:
+            logger.debug(f"CDP HTTP {method} {path} failed: {e}")
+        return None
+
+    async def _page_targets(self) -> list[dict[str, Any]]:
+        """List page targets from /json/list."""
+        data = await self._http_json('GET', '/json/list')
+        if not isinstance(data, list):
+            return []
+        return [t for t in data if t.get('type') == 'page' and t.get('webSocketDebuggerUrl')]
+
+    async def _ws_send(self, ws_url: str, messages: list[dict[str, Any]],
+                      wait_for_id: int | None = None) -> dict[str, Any] | None:
+        """Send CDP messages over a WebSocket and optionally await one response id."""
+        try:
+            import aiohttp
+            timeout = aiohttp.ClientTimeout(total=CDP_WS_TIMEOUT)
+            async with aiohttp.ClientSession(timeout=timeout) as session, \
+                    session.ws_connect(ws_url) as ws:
+                for msg in messages:
+                    await ws.send_json(msg)
+                if wait_for_id is None:
+                    return {}
+                async for msg in ws:
+                    if msg.type == aiohttp.WSMsgType.TEXT:
+                        try:
+                            data = msg.json()
+                        except (json.JSONDecodeError, ValueError):
+                            continue
+                        if data.get('id') == wait_for_id:
+                            return data
+                    elif msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+                        break
+        except Exception as e:
+            logger.debug(f"CDP websocket call failed: {e}")
+        return None
+
+    async def _with_active_page(self, func) -> bool:
+        """Run ``func(ws_url)`` against the most recently opened page target."""
+        targets = await self._page_targets()
+        if not targets:
+            logger.debug("No page targets available")
+            return False
+        # /json/list returns targets; prefer the last created (most recent).
+        target = targets[-1]
+        ws_url = target['webSocketDebuggerUrl']
+        try:
+            result = func(ws_url)
+            if asyncio.iscoroutine(result):
+                return await result
+            return bool(result)
+        except Exception as e:
+            logger.debug(f"Page target operation failed: {e}")
+            return False
+
+    # -- BrowserAutomation interface -----------------------------------------
+
     async def new_tab(self, url: str = "about:blank") -> bool:
-        """Open a new tab."""
+        """Open a new tab.
+
+        Modern Chromium requires PUT for /json/new; older versions accept
+        GET. Both are attempted.
+        """
         if not self._ws_url:
             return False
-        
-        try:
-            import aiohttp
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    f'http://localhost:{self._debug_port}/json/new',
-                    json={'url': url}
-                ) as resp:
-                    if resp.status == 200:
-                        data = await resp.json()
-                        tab_id = data.get('id')
-                        if tab_id:
-                            self._tabs.append(BrowserTab(id=tab_id, url=url, title=''))
-                            return True
-        except Exception as e:
-            logger.debug(f"New tab failed: {e}")
+
+        data = await self._http_json('PUT', f'/json/new?url={url}')
+        if data is None:
+            data = await self._http_json('GET', f'/json/new?url={url}')
+        if isinstance(data, dict) and data.get('id'):
+            self._tabs.append(BrowserTab(id=data['id'], url=url, title=''))
+            return True
         return False
-    
+
     async def navigate(self, url: str) -> bool:
-        """Navigate to a URL in the active tab."""
-        if not self._ws_url or not self._tabs:
+        """Navigate the most recent page tab to a URL."""
+        if not self._ws_url:
             return False
-        
-        # Use the first/active tab
-        tab = self._tabs[0]
-        
-        try:
-            import aiohttp
-            async with aiohttp.ClientSession() as session:
-                # Send navigation command via CDP
-                msg = {
-                    'id': 1,
-                    'method': 'Page.navigate',
-                    'params': {'url': url}
-                }
-                async with session.ws_connect(self._ws_url) as ws:
-                    await ws.send_json(msg)
-                    async for msg in ws:
-                        if msg.type == aiohttp.WSMsgType.TEXT:
-                            data = msg.json()
-                            if data.get('id') == 1:
-                                return 'error' not in data
-        except Exception as e:
-            logger.debug(f"Navigate failed: {e}")
-        return False
-    
-    async def inject_image(self, image: ImageInfo, selector: Optional[str] = None) -> bool:
+
+        async def do_nav(ws_url: str) -> bool:
+            msg_id = self._next_id()
+            response = await self._ws_send(
+                ws_url,
+                [{'id': msg_id, 'method': 'Page.navigate', 'params': {'url': url}}],
+                wait_for_id=msg_id,
+            )
+            return response is not None and 'error' not in response
+
+        return await self._with_active_page(do_nav)
+
+    async def inject_image(self, image: ImageInfo, selector: str | None = None) -> bool:
         """Inject an image into the current page."""
-        if not self._ws_url or not self._tabs:
+        if not self._ws_url:
             return False
-        
-        try:
-            import aiohttp
-            async with aiohttp.ClientSession() as session:
-                async with session.ws_connect(self._ws_url) as ws:
-                    # Enable Runtime domain
-                    await ws.send_json({'id': 1, 'method': 'Runtime.enable'})
-                    
-                    # Inject image via JavaScript
-                    script = self._build_injection_script(image, selector)
-                    await ws.send_json({
-                        'id': 2,
-                        'method': 'Runtime.evaluate',
-                        'params': {
-                            'expression': script,
-                            'awaitPromise': True
-                        }
-                    })
-                    
-                    async for msg in ws:
-                        if msg.type == aiohttp.WSMsgType.TEXT:
-                            data = msg.json()
-                            if data.get('id') == 2:
-                                return 'error' not in data
-        except Exception as e:
-            logger.debug(f"Inject image failed: {e}")
-        return False
-    
-    def _build_injection_script(self, image: ImageInfo, selector: Optional[str]) -> str:
-        """Build JavaScript to inject image."""
-        data_url = image.data_url or ""
-        
+
+        script = self._build_injection_script(image, selector)
+
+        async def do_inject(ws_url: str) -> bool:
+            enable_id = self._next_id()
+            eval_id = self._next_id()
+            response = await self._ws_send(
+                ws_url,
+                [
+                    {'id': enable_id, 'method': 'Runtime.enable'},
+                    {'id': eval_id, 'method': 'Runtime.evaluate',
+                     'params': {'expression': script, 'awaitPromise': True, 'returnByValue': True}},
+                ],
+                wait_for_id=eval_id,
+            )
+            if response is None or 'error' in response:
+                return False
+            result = response.get('result', {}).get('result', {})
+            # The script returns true/false; treat explicit false as failure.
+            return result.get('value', True) is not False
+
+        return await self._with_active_page(do_inject)
+
+    def _build_injection_script(self, image: ImageInfo, selector: str | None) -> str:
+        """Build JavaScript to inject image (payload passed via JSON string literal)."""
+        # json.dumps produces a safely-escaped JS string literal.
+        data_url_json = json.dumps(image.data_url or "")
+        selector_json = json.dumps(selector or "")
+
         if selector:
             return f'''
             (() => {{
-                const el = document.querySelector("{selector}");
+                const selector = {selector_json};
+                const dataUrl = {data_url_json};
+                const el = document.querySelector(selector);
                 if (el) {{
                     if (el.tagName === 'IMG') {{
-                        el.src = "{data_url}";
+                        el.src = dataUrl;
                     }} else {{
-                        el.style.backgroundImage = `url("{data_url}")`;
+                        el.style.backgroundImage = `url("${{dataUrl}}")`;
                     }}
                     return true;
                 }}
                 return false;
             }})()
             '''
-        else:
-            return f'''
-            (() => {{
-                const img = document.createElement('img');
-                img.src = "{data_url}";
-                img.style.maxWidth = '100%';
-                img.style.height = 'auto';
-                document.body.appendChild(img);
-                return true;
-            }})()
-            '''
-    
-    async def create_data_url_page(self, image: ImageInfo) -> bool:
-        """Create a page displaying the image via data URL."""
-        html_content = f'''<!DOCTYPE html>
+        return f'''
+        (() => {{
+            const dataUrl = {data_url_json};
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            img.style.maxWidth = '100%';
+            img.style.height = 'auto';
+            document.body.appendChild(img);
+            return true;
+        }})()
+        '''
+
+    def _html_page(self, image: ImageInfo, title: str = 'Relentless Image') -> str:
+        """Build a standalone HTML page displaying the image."""
+        # Escape the data URL for safe HTML attribute embedding.
+        data_url = (image.data_url or '').replace('"', '&quot;').replace('<', '&lt;')
+        return f'''<!DOCTYPE html>
 <html>
 <head>
-    <title>Relentless Image</title>
+    <title>{title}</title>
     <style>
-        body {{ margin: 0; padding: 20px; background: #1a1a1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; }}
-        img {{ max-width: 100%; max-height: 90vh; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-radius: 8px; }}
-        h1 {{ color: #fff; font-family: sans-serif; text-align: center; margin-bottom: 20px; }}
+        body {{ margin: 0; padding: 20px; background: #1a1a1a; display: flex; flex-direction: column;
+               justify-content: center; align-items: center; min-height: 100vh; font-family: sans-serif; }}
+        img {{ max-width: 100%; max-height: 85vh; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-radius: 8px; }}
+        h1 {{ color: #fff; text-align: center; margin-bottom: 20px; }}
+        .info {{ color: #888; margin-top: 16px; font-size: 0.9em; }}
     </style>
 </head>
 <body>
     <h1>Relentless Image Persistence</h1>
-    <img src="{image.data_url}" alt="Persisted Image" />
+    <img src="{data_url}" alt="Persisted Image" />
+    <div class="info">{image.path.name} &bull; {image.width}&times;{image.height} &bull; {image.size_bytes:,} bytes</div>
 </body>
 </html>'''
-        
-        # Save to temp file and open
+
+    async def create_data_url_page(self, image: ImageInfo) -> bool:
+        """Create a page displaying the image.
+
+        Writes the HTML into the session temp directory (removed on
+        cleanup) and navigates there. The file is never deleted while the
+        page may still be loading.
+        """
+        if not self._ws_url:
+            return False
         try:
-            with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False) as f:
-                f.write(html_content)
-                temp_path = f.name
-            
-            return await self.navigate(f'file://{temp_path}')
-        except Exception as e:
+            html_content = self._html_page(image)
+            if self._html_dir is None:
+                self._html_dir = Path(tempfile.mkdtemp(prefix='relentless-browser-'))
+            file_path = self._html_dir / f"image_{self._next_id()}.html"
+            file_path.write_text(html_content, encoding='utf-8')
+            return await self.navigate(file_path.as_uri())
+        except OSError as e:
             logger.debug(f"Create data URL page failed: {e}")
             return False
-    
-    async def get_tabs(self) -> List[Dict[str, Any]]:
+
+    async def get_tabs(self) -> list[dict[str, Any]]:
         """Get list of open tabs."""
         if not self._ws_url:
             return []
-        
-        try:
-            import aiohttp
-            async with aiohttp.ClientSession() as session:
-                async with session.get(f'http://localhost:{self._debug_port}/json') as resp:
-                    if resp.status == 200:
-                        tabs = await resp.json()
-                        return [{'id': t.get('id'), 'url': t.get('url'), 'title': t.get('title')} for t in tabs]
-        except Exception as e:
-            logger.debug(f"Get tabs failed: {e}")
-        return []
-    
+
+        data = await self._http_json('GET', '/json/list')
+        if not isinstance(data, list):
+            return []
+        return [
+            {'id': t.get('id'), 'url': t.get('url'), 'title': t.get('title')}
+            for t in data if t.get('type') == 'page'
+        ]
+
     async def close_tab(self, tab_id: str) -> bool:
-        """Close a specific tab."""
+        """Close a specific tab via Target.closeTarget on the browser endpoint."""
         if not self._ws_url:
             return False
-        
-        try:
-            import aiohttp
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    f'http://localhost:{self._debug_port}/json/close/{tab_id}'
-                ) as resp:
-                    return resp.status == 200
-        except Exception as e:
-            logger.debug(f"Close tab failed: {e}")
-        return False
+        msg_id = self._next_id()
+        response = await self._ws_send(
+            self._ws_url,
+            [{'id': msg_id, 'method': 'Target.closeTarget', 'params': {'targetId': tab_id}}],
+            wait_for_id=msg_id,
+        )
+        return response is not None and 'error' not in response
 
 
 class WebDriverBrowserAutomation(BrowserAutomation):
-    """Browser automation using WebDriver (Selenium/Playwright)."""
-    
-    def __init__(self, config: Dict[str, Any]):
+    """Browser automation using WebDriver (Playwright preferred, Selenium fallback)."""
+
+    def __init__(self, config: dict[str, Any]):
         self.config = config
         self._driver = None
+        self._playwright = None
+        self._browser = None
+        self._context = None
+        self._page = None
         self._initialized = False
-    
+        self._backend: str | None = None  # 'playwright' or 'selenium'
+        self._html_dir: Path | None = None
+
     async def initialize(self) -> bool:
         """Initialize WebDriver."""
+        headless = bool(self.config.get('headless', False))
+
+        # Try Playwright first
         try:
-            # Try Playwright first
             from playwright.async_api import async_playwright
             self._playwright = await async_playwright().start()
-            self._browser = await self._playwright.chromium.launch(headless=False)
+            self._browser = await self._playwright.chromium.launch(headless=headless)
             self._context = await self._browser.new_context()
             self._page = await self._context.new_page()
             self._initialized = True
+            self._backend = 'playwright'
+            self._html_dir = Path(tempfile.mkdtemp(prefix='relentless-wd-'))
             logger.info("Playwright browser automation initialized")
             return True
         except ImportError:
-            pass
-        
+            logger.debug("Playwright not installed")
+        except Exception as e:
+            logger.debug(f"Playwright initialization failed: {e}")
+            await self._stop_playwright()
+
+        # Fall back to Selenium (runs in a thread to avoid blocking the loop).
         try:
-            # Try Selenium
-            from selenium import webdriver
-            from selenium.webdriver.chrome.options import Options
-            options = Options()
-            options.add_argument('--remote-debugging-port=9222')
-            self._driver = webdriver.Chrome(options=options)
+            def _start_selenium():
+                from selenium import webdriver
+                from selenium.webdriver.chrome.options import Options
+                options = Options()
+                if headless:
+                    options.add_argument('--headless=new')
+                return webdriver.Chrome(options=options)
+
+            self._driver = await asyncio.to_thread(_start_selenium)
             self._initialized = True
+            self._backend = 'selenium'
+            self._html_dir = Path(tempfile.mkdtemp(prefix='relentless-wd-'))
             logger.info("Selenium browser automation initialized")
             return True
         except ImportError:
-            pass
-        
-        logger.warning("No WebDriver backend available (Playwright or Selenium)")
+            logger.debug("Selenium not installed")
+        except Exception as e:
+            logger.debug(f"Selenium initialization failed: {e}")
+
+        logger.warning("No WebDriver backend available (install playwright or selenium)")
         return False
-    
+
+    async def _stop_playwright(self) -> None:
+        """Stop playwright resources, ignoring errors."""
+        for closer in (
+            lambda: self._page and self._page.close(),
+            lambda: self._context and self._context.close(),
+            lambda: self._browser and self._browser.close(),
+        ):
+            try:
+                result = closer()
+                if asyncio.iscoroutine(result):
+                    await result
+            except Exception:
+                pass
+        if self._playwright:
+            try:
+                await self._playwright.stop()
+            except Exception:
+                pass
+        self._page = self._context = self._browser = self._playwright = None
+
     async def cleanup(self) -> None:
         """Cleanup WebDriver."""
-        if hasattr(self, '_page') and self._page:
-            await self._page.close()
-        if hasattr(self, '_context') and self._context:
-            await self._context.close()
-        if hasattr(self, '_browser') and self._browser:
-            await self._browser.close()
-        if hasattr(self, '_playwright') and self._playwright:
-            await self._playwright.stop()
-        if hasattr(self, '_driver') and self._driver:
-            self._driver.quit()
+        if self._backend == 'playwright':
+            await self._stop_playwright()
+        elif self._backend == 'selenium' and self._driver:
+            try:
+                await asyncio.to_thread(self._driver.quit)
+            except Exception as e:
+                logger.debug(f"Selenium quit failed: {e}")
+            self._driver = None
+
+        if self._html_dir:
+            shutil.rmtree(self._html_dir, ignore_errors=True)
+            self._html_dir = None
+
         self._initialized = False
-    
+        self._backend = None
+
     async def new_tab(self, url: str = "about:blank") -> bool:
         """Open a new tab."""
         if not self._initialized:
             return False
-        
+
         try:
-            if hasattr(self, '_context'):
+            if self._backend == 'playwright' and self._context:
                 page = await self._context.new_page()
                 await page.goto(url)
                 return True
-            elif self._driver:
-                self._driver.execute_script(f"window.open('{url}', '_blank');")
+            if self._backend == 'selenium' and self._driver:
+                await asyncio.to_thread(
+                    self._driver.execute_script, f"window.open('{url}', '_blank');"
+                )
                 return True
         except Exception as e:
             logger.debug(f"New tab failed: {e}")
         return False
-    
+
     async def navigate(self, url: str) -> bool:
         """Navigate to a URL."""
         if not self._initialized:
             return False
-        
+
         try:
-            if hasattr(self, '_page'):
+            if self._backend == 'playwright' and self._page:
                 await self._page.goto(url)
                 return True
-            elif self._driver:
-                self._driver.get(url)
+            if self._backend == 'selenium' and self._driver:
+                await asyncio.to_thread(self._driver.get, url)
                 return True
         except Exception as e:
             logger.debug(f"Navigate failed: {e}")
         return False
-    
-    async def inject_image(self, image: ImageInfo, selector: Optional[str] = None) -> bool:
+
+    async def inject_image(self, image: ImageInfo, selector: str | None = None) -> bool:
         """Inject an image into the current page."""
         if not self._initialized:
             return False
-        
+
+        data_url_json = json.dumps(image.data_url or "")
+        script = f'''
+        (() => {{
+            const dataUrl = {data_url_json};
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            img.style.maxWidth = '100%';
+            img.style.height = 'auto';
+            document.body.appendChild(img);
+            return true;
+        }})()
+        '''
         try:
-            script = f'''
-            (() => {{
-                const img = document.createElement('img');
-                img.src = "{image.data_url}";
-                img.style.maxWidth = '100%';
-                img.style.height = 'auto';
-                document.body.appendChild(img);
-                return true;
-            }})()
-            '''
-            if hasattr(self, '_page'):
+            if self._backend == 'playwright' and self._page:
                 await self._page.evaluate(script)
                 return True
-            elif self._driver:
-                self._driver.execute_script(script)
+            if self._backend == 'selenium' and self._driver:
+                await asyncio.to_thread(self._driver.execute_script, script)
                 return True
         except Exception as e:
             logger.debug(f"Inject image failed: {e}")
         return False
-    
+
     async def create_data_url_page(self, image: ImageInfo) -> bool:
-        """Create a page displaying the image via data URL."""
-        html_content = f'''<!DOCTYPE html>
+        """Create a page displaying the image."""
+        if not self._initialized:
+            return False
+        try:
+            html_content = f'''<!DOCTYPE html>
 <html>
 <head>
     <title>Relentless Image</title>
     <style>
-        body {{ margin: 0; padding: 20px; background: #1a1a1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; }}
+        body {{ margin: 0; padding: 20px; background: #1a1a1a; display: flex; justify-content: center;
+               align-items: center; min-height: 100vh; }}
         img {{ max-width: 100%; max-height: 90vh; box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-radius: 8px; }}
     </style>
 </head>
 <body>
-    <img src="{image.data_url}" alt="Persisted Image" />
+    <img src="{(image.data_url or '').replace('"', '&quot;')}" alt="Persisted Image" />
 </body>
 </html>'''
-        
-        import tempfile
-        try:
-            with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False) as f:
-                f.write(html_content)
-                temp_path = f.name
-            
-            return await self.navigate(f'file://{temp_path}')
+            if self._html_dir is None:
+                self._html_dir = Path(tempfile.mkdtemp(prefix='relentless-wd-'))
+            file_path = self._html_dir / f"image_{os.getpid()}_{id(image)}.html"
+            file_path.write_text(html_content, encoding='utf-8')
+            return await self.navigate(file_path.as_uri())
         except Exception as e:
             logger.debug(f"Create data URL page failed: {e}")
             return False
-    
-    async def get_tabs(self) -> List[Dict[str, Any]]:
+
+    async def get_tabs(self) -> list[dict[str, Any]]:
         """Get list of open tabs."""
-        tabs = []
+        tabs: list[dict[str, Any]] = []
         try:
-            if hasattr(self, '_context'):
+            if self._backend == 'playwright' and self._context:
                 for page in self._context.pages:
                     tabs.append({
                         'id': str(id(page)),
                         'url': page.url,
                         'title': await page.title()
                     })
-            elif self._driver:
+            elif self._backend == 'selenium' and self._driver:
                 tabs.append({
                     'id': 'main',
-                    'url': self._driver.current_url,
-                    'title': self._driver.title
+                    'url': await asyncio.to_thread(lambda: self._driver.current_url),
+                    'title': await asyncio.to_thread(lambda: self._driver.title)
                 })
         except Exception as e:
             logger.debug(f"Get tabs failed: {e}")
         return tabs
-    
+
     async def close_tab(self, tab_id: str) -> bool:
         """Close a specific tab."""
         try:
-            if hasattr(self, '_context'):
+            if self._backend == 'playwright' and self._context:
                 for page in self._context.pages:
                     if str(id(page)) == tab_id:
                         await page.close()
@@ -560,47 +737,64 @@ class WebDriverBrowserAutomation(BrowserAutomation):
 
 class BrowserManager:
     """Manages browser automation backends."""
-    
-    def __init__(self, config: Dict[str, Any]):
+
+    def __init__(self, config: dict[str, Any]):
         self.config = config
-        self._automation: Optional[BrowserAutomation] = None
-        self._cdp = CDPBrowserAutomation(config.get('browser', {}))
-        self._webdriver = WebDriverBrowserAutomation(config.get('browser', {}))
-    
+        self._automation: BrowserAutomation | None = None
+        self._is_initialized = False
+        browser_config = config.get('browser', {}) or {}
+        self._cdp = CDPBrowserAutomation(browser_config)
+        self._webdriver = WebDriverBrowserAutomation(browser_config)
+
     async def initialize(self) -> bool:
         """Initialize browser automation."""
+        if not (self.config.get('browser', {}) or {}).get('enabled', True):
+            logger.debug("Browser automation disabled by config")
+            return False
+
         # Try CDP first (lighter weight)
         if await self._cdp.initialize():
             self._automation = self._cdp
+            self._is_initialized = True
             return True
-        
+
         # Fall back to WebDriver
         if await self._webdriver.initialize():
             self._automation = self._webdriver
+            self._is_initialized = True
             return True
-        
+
         logger.warning("No browser automation backend available")
         return False
-    
+
     async def cleanup(self) -> None:
         """Cleanup all backends."""
-        if self._automation:
-            await self._automation.cleanup()
-        await self._cdp.cleanup()
-        await self._webdriver.cleanup()
-    
+        errors = 0
+        for backend in (self._automation, self._cdp, self._webdriver):
+            if backend is None:
+                continue
+            try:
+                await backend.cleanup()
+            except Exception as e:
+                errors += 1
+                logger.debug(f"Browser backend cleanup error: {e}")
+        if errors:
+            logger.warning(f"Browser cleanup encountered {errors} error(s)")
+        self._automation = None
+        self._is_initialized = False
+
     @property
-    def automation(self) -> Optional[BrowserAutomation]:
+    def automation(self) -> BrowserAutomation | None:
         """Get the active automation backend."""
         return self._automation
-    
+
     @property
     def is_initialized(self) -> bool:
         """Check if browser automation is initialized."""
-        return self._automation is not None and self._automation._initialized
+        return self._is_initialized and self._automation is not None
 
 
-async def create_browser_manager(config: Dict[str, Any]) -> BrowserManager:
+async def create_browser_manager(config: dict[str, Any]) -> BrowserManager:
     """Factory function to create browser manager."""
     manager = BrowserManager(config)
     await manager.initialize()

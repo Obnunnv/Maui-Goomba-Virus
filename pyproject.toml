@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "relentless-image-persistence"
-version = "1.0.0"
+version = "1.1.0"
 description = "Cross-platform desktop image persistence automation"
 readme = "README.md"
 license = {text = "MIT"}
@@ -55,39 +55,51 @@ textual = [
     "textual>=0.44",
 ]
 
-[project.entry-points]
-console_scripts = [
-    "relentless = src.ui.cli:main",
-]
-
 [project.scripts]
-relentless = "src.ui.cli:main"
+relentless = "src.ui.cli:cli_entry"
 
 [tool.setuptools.packages.find]
-where = ["src"]
-include = ["*"]
-
-[tool.setuptools.package-dir]
-"" = "src"
+where = ["."]
+include = ["src*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+filterwarnings = [
+    "ignore::DeprecationWarning:pytest_asyncio.*",
+]
 
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+[tool.ruff.lint]
 select = [
     "E", "F", "I", "N", "W", "UP", "B", "C4", "PL", "RUF", "SIM", "T20", "PYI"
 ]
 ignore = [
-    "E501",  # Line too long
-    "SIM103",  # Redundant return
+    "E501",     # Line too long
+    "SIM103",   # Redundant return
+    "SIM105",   # try/except/pass used deliberately for defensive cleanup
+    "PLR2004",  # Magic value comparison (timing constants are self-documenting)
+    "PLW0603",  # Global statement (intentional singletons)
+    "PLW0108",  # Lambdas are coroutine factories passed to submit()
+    "PLW2901",  # Loop/with-variable reassignment is intentional (e.g. image conversion)
+    "PLR0912",  # Branch-count advisories (dispatch-style functions)
+    "PLR0913",  # Parameter-count advisories (config APIs)
+    "PLR0915",  # Statement-count advisories
+    "PLR0917",  # Positional-parameter advisories
+    "PLC0415",  # Import outside top level (optional/lazy dependencies)
+    "SIM116",   # if/elif chains read better than dicts for async factory dispatch
 ]
-per-file-ignores = { "tests/*" = ["S101"] }
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "PLR2004", "RUF059", "PLW1510", "SIM117", "C408"]
+"src/ui/*" = ["T201"]  # CLI/TUI intentionally print to stdout
 
 [tool.black]
 line-length = 100

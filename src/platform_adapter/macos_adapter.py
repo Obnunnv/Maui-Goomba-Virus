@@ -1,76 +1,86 @@
 """
 macOS platform adapter for Relentless Image Persistence Automation.
+
+Uses osascript (AppleScript) for window management, keystrokes, clipboard
+and notifications. All user-controlled strings are escaped before being
+interpolated into AppleScript source.
 """
 from __future__ import annotations
-import asyncio
-import subprocess
-import shutil
-import os
-from pathlib import Path
-from typing import Optional, List, Dict, Any
 
+import asyncio
+import shutil
+from pathlib import Path
+from typing import Any
+
+from ..clipboard.manager import ClipboardManager
 from ..core.types import (
-    Platform, PlatformAdapter, Destination, InteractionMethod,
-    ApplicationCapability, AutomationAction, ActionStatus, ImageInfo
+    ImageInfo,
+    Platform,
+    PlatformAdapter,
 )
 from ..utils.logging import get_logger
-from ..clipboard.manager import ClipboardManager
-
+from ..utils.subprocess import run_cmd
 
 logger = get_logger(__name__)
 
 
+def escape_applescript(value: str) -> str:
+    """Escape a string for safe interpolation into an AppleScript string literal."""
+    return value.replace('\\', '\\\\').replace('"', '\\"')
+
+
 class MacOSAdapter(PlatformAdapter):
     """macOS platform adapter using osascript and native APIs."""
-    
-    def __init__(self, config: Dict[str, Any]):
+
+    # AppleScript cannot synthesize genuine drag-and-drop.
+    supports_drag_drop = False
+
+    def __init__(self, config: dict[str, Any]):
         self.config = config
-        self._platform_config = config.get('platform', {}).get('macos', {})
-        self._clipboard: Optional[ClipboardManager] = None
+        self._platform_config = config.get('platform', {}).get('macos', {}) or {}
+        self._clipboard: ClipboardManager | None = None
         self._initialized = False
-    
+
     @property
     def platform(self) -> Platform:
         return Platform.MACOS
-    
+
     async def initialize(self) -> bool:
         """Initialize macOS adapter."""
-        # Check for osascript
         if not shutil.which('osascript'):
             logger.error("osascript not found")
             return False
-        
+
         # Initialize clipboard
         self._clipboard = ClipboardManager(self.config.get('clipboard', {}))
         await self._clipboard.initialize()
-        
+
         self._initialized = True
         logger.info("macOS adapter initialized")
         return True
-    
+
     async def cleanup(self) -> None:
         """Cleanup resources."""
         if self._clipboard:
             await self._clipboard.cleanup()
         self._initialized = False
-    
-    async def get_clipboard_image(self) -> Optional[bytes]:
+
+    async def get_clipboard_image(self) -> bytes | None:
         """Get image from clipboard."""
         if self._clipboard:
             return await self._clipboard.get_image()
         return None
-    
+
     async def set_clipboard_image(self, image_data: bytes, mime_type: str) -> bool:
         """Set image to clipboard."""
         if self._clipboard:
-            from ..core.types import ImageInfo
-            import hashlib
             import base64
+            import hashlib
             checksum = hashlib.sha256(image_data).hexdigest()
             data_url = f"data:{mime_type};base64,{base64.b64encode(image_data).decode()}"
             img = ImageInfo(
                 path=Path("clipboard"),
-                format=mime_type.split('/')[-1],
+                format=mime_type.rsplit('/', maxsplit=1)[-1],
                 size_bytes=len(image_data),
                 width=0,
                 height=0,
@@ -80,187 +90,232 @@ class MacOSAdapter(PlatformAdapter):
             )
             return await self._clipboard.set_image(img)
         return False
-    
-    async def paste(self, target_window: Optional[str] = None) -> bool:
+
+    async def paste(self, target_window: str | None = None) -> bool:
         """Simulate paste operation (Cmd+V)."""
         try:
             script = 'tell application "System Events" to keystroke "v" using command down'
-            proc = await asyncio.create_subprocess_exec(
-                'osascript', '-e', script,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL
-            )
-            await proc.communicate()
-            return proc.returncode == 0
+            returncode, _, _ = await run_cmd(['osascript', '-e', script])
+            return returncode == 0
         except Exception as e:
             logger.error(f"Paste failed: {e}")
             return False
-    
-    async def get_active_window(self) -> Optional[Dict[str, Any]]:
-        """Get active window info."""
+
+    async def get_active_window(self) -> dict[str, Any] | None:
+        """Get active window info (frontmost app + its front window)."""
         script = '''
         tell application "System Events"
             set frontApp to first application process whose frontmost is true
-            set windowName to name of frontApp
-            set windowId to id of frontApp
-            return windowName & "|" & windowId
+            set appNames to name of frontApp
+            set appPid to unix id of frontApp
+            set winName to ""
+            try
+                set winName to name of front window of frontApp
+            end try
+            return appNames & "|" & winName & "|" & appPid
         end tell
         '''
         try:
-            proc = await asyncio.create_subprocess_exec(
-                'osascript', '-e', script,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL
-            )
-            stdout, _ = await proc.communicate()
-            if proc.returncode == 0:
-                parts = stdout.decode().strip().split('|')
-                if len(parts) == 2:
+            returncode, stdout, _ = await run_cmd(['osascript', '-e', script])
+            if returncode == 0:
+                parts = stdout.decode(errors='replace').strip().split('|')
+                if len(parts) >= 2:
+                    app_name = parts[0]
+                    win_name = parts[1] if len(parts) > 1 else ''
+                    pid = parts[2] if len(parts) > 2 else ''
                     return {
-                        'id': parts[1],
-                        'title': parts[0],
-                        'pid': int(parts[1]) if parts[1].isdigit() else None,
-                        'app': parts[0]
+                        'id': pid if pid.isdigit() else app_name,
+                        'title': win_name or app_name,
+                        'app': app_name,
+                        'pid': int(pid) if pid.isdigit() else None,
                     }
         except Exception as e:
             logger.debug(f"Get active window failed: {e}")
         return None
-    
-    async def list_windows(self) -> List[Dict[str, Any]]:
-        """List all visible windows."""
+
+    async def list_windows(self) -> list[dict[str, Any]]:
+        """List visible windows of visible application processes.
+
+        The AppleScript emits one TAB-separated record per window:
+        <window name>T<process name>T<process id>, terminated by a newline.
+        """
         script = '''
         tell application "System Events"
-            set windowList to {}
+            set output to ""
             repeat with proc in (every application process whose visible is true)
                 try
+                    set procName to name of proc
+                    set procId to unix id of proc
                     repeat with w in (every window of proc)
-                        set end of windowList to {name of w, id of w, name of proc, id of proc}
+                        try
+                            set output to output & (name of w) & tab & procName & tab & procId & linefeed
+                        end try
                     end repeat
                 end try
             end repeat
-            return windowList
+            return output
         end tell
         '''
         try:
-            proc = await asyncio.create_subprocess_exec(
-                'osascript', '-e', script,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL
-            )
-            stdout, _ = await proc.communicate()
-            if proc.returncode == 0:
-                # Parse AppleScript list output
-                return self._parse_window_list(stdout.decode())
+            returncode, stdout, _ = await run_cmd(['osascript', '-e', script], timeout=15.0)
+            if returncode == 0:
+                return self._parse_window_list(stdout.decode(errors='replace'))
         except Exception as e:
             logger.debug(f"List windows failed: {e}")
         return []
-    
-    def _parse_window_list(self, output: str) -> List[Dict[str, Any]]:
-        """Parse AppleScript window list output."""
-        windows = []
-        # Simple parsing - in practice would use more robust parsing
+
+    def _parse_window_list(self, output: str) -> list[dict[str, Any]]:
+        """Parse the TAB-separated AppleScript window list."""
+        windows: list[dict[str, Any]] = []
+        for line in output.splitlines():
+            line = line.rstrip('\r')
+            if not line:
+                continue
+            parts = line.split('\t')
+            if len(parts) < 2:
+                continue
+            win_name = parts[0].strip()
+            proc_name = parts[1].strip()
+            proc_id = parts[2].strip() if len(parts) > 2 else ''
+            if not win_name and not proc_name:
+                continue
+            windows.append({
+                'id': proc_id if proc_id.isdigit() else f"{proc_name}:{win_name}",
+                'title': win_name or proc_name,
+                'app': proc_name,
+                'pid': int(proc_id) if proc_id.isdigit() else None,
+                'class': proc_name,
+            })
         return windows
-    
+
     async def focus_window(self, window_id: str) -> bool:
-        """Focus a specific window."""
-        script = f'''
-        tell application "System Events"
-            set frontmost of process id {window_id} to true
-        end tell
-        '''
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                'osascript', '-e', script,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL
+        """Focus a window by process id (numeric) or activate app by name."""
+        if str(window_id).isdigit():
+            script = (
+                'tell application "System Events"'
+                f' to set frontmost of (first application process whose unix id is {window_id}) to true'
             )
-            await proc.communicate()
-            return proc.returncode == 0
+            returncode, _, _ = await run_cmd(['osascript', '-e', script])
+            if returncode == 0:
+                return True
+
+        # Fallback: treat the id as an application name.
+        app_name = escape_applescript(str(window_id))
+        script = f'tell application "System Events" to set frontmost of process "{app_name}" to true'
+        returncode, _, _ = await run_cmd(['osascript', '-e', script])
+        return returncode == 0
+
+    async def send_keys(self, keys: str, target_window: str | None = None) -> bool:
+        """Send keystrokes to the frontmost application."""
+        try:
+            if target_window:
+                await self.focus_window(target_window)
+                await asyncio.sleep(0.1)
+
+            key, modifiers = self._parse_keys(keys)
+            key_literal = escape_applescript(key)
+            modifier_str = ''
+            if modifiers:
+                modifier_str = ' using {' + ', '.join(modifiers) + '}'
+
+            script = f'tell application "System Events" to keystroke "{key_literal}"{modifier_str}'
+            returncode, _, stderr = await run_cmd(['osascript', '-e', script])
+            if returncode != 0:
+                logger.debug(f"send_keys failed: {stderr.decode(errors='replace')[:200]}")
+            return returncode == 0
         except Exception as e:
-            logger.debug(f"Focus window failed: {e}")
+            logger.error(f"Send keys failed: {e}")
             return False
-    
-    async def send_keys(self, keys: str, target_window: Optional[str] = None) -> bool:
-        """Send keystrokes to a window."""
-        # Convert key notation to AppleScript
-        key_map = {
+
+    def _parse_keys(self, keys: str) -> tuple[str, list[str]]:
+        """Parse 'ctrl+shift+v' into (key, [apple modifiers])."""
+        modifier_map = {
             'ctrl': 'control down',
+            'control': 'control down',
             'alt': 'option down',
+            'option': 'option down',
             'shift': 'shift down',
             'cmd': 'command down',
+            'command': 'command down',
             'super': 'command down',
+            'win': 'command down',
+        }
+        key_map = {
             'return': 'return',
             'enter': 'return',
             'tab': 'tab',
             'space': 'space',
             'escape': 'escape',
+            'esc': 'escape',
+            'delete': 'delete',
+            'backspace': 'delete',
+            'up': 'up arrow',
+            'down': 'down arrow',
+            'left': 'left arrow',
+            'right': 'right arrow',
+            'f1': 'f1', 'f2': 'f2', 'f3': 'f3', 'f4': 'f4',
+            'f5': 'f5', 'f6': 'f6', 'f7': 'f7', 'f8': 'f8',
+            'f9': 'f9', 'f10': 'f10', 'f11': 'f11', 'f12': 'f12',
         }
-        
-        keys_lower = keys.lower()
-        modifiers = []
-        key = keys_lower
-        
-        for mod, apple_mod in key_map.items():
-            if keys_lower.startswith(mod + '+'):
-                modifiers.append(apple_mod)
-                key = keys_lower[len(mod)+1:]
-        
-        modifier_str = ' using {' + ', '.join(modifiers) + '}' if modifiers else ''
-        
-        script = f'tell application "System Events" to keystroke "{key}"{modifier_str}'
-        
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                'osascript', '-e', script,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL
-            )
-            await proc.communicate()
-            return proc.returncode == 0
-        except Exception as e:
-            logger.error(f"Send keys failed: {e}")
-            return False
-    
+
+        parts = [p.strip().lower() for p in keys.lower().split('+') if p.strip()]
+        modifiers: list[str] = []
+        key = ''
+        for part in parts:
+            if part in modifier_map:
+                mod = modifier_map[part]
+                if mod not in modifiers:
+                    modifiers.append(mod)
+            else:
+                key = key_map.get(part, part)
+        return key, modifiers
+
     async def drag_drop_file(self, file_path: Path, target_window: str) -> bool:
-        """Drag and drop a file to a window."""
-        # macOS drag-drop via AppleScript is complex
-        # Fallback to open file dialog simulation
-        return await self.send_keys('cmd+o', target_window)
-    
-    async def take_screenshot(self, region: Optional[tuple] = None) -> Optional[bytes]:
+        """Drag and drop is not genuinely supported on macOS via AppleScript."""
+        logger.debug("macOS drag-and-drop synthesis not supported; use open_file()")
+        return False
+
+    async def open_file(self, file_path: Path) -> bool:
+        """Open a file with its default macOS application."""
+        if not shutil.which('open'):
+            return False
+        returncode, _, _ = await run_cmd(['open', str(file_path)])
+        return returncode == 0
+
+    async def take_screenshot(self, region: tuple[int, int, int, int] | None = None) -> bytes | None:
         """Take a screenshot."""
         try:
-            args = ['screencapture', '-x', '-t', 'png', '-']
+            args = ['screencapture', '-x', '-t', 'png']
             if region:
                 x, y, w, h = region
                 args.extend(['-R', f'{x},{y},{w},{h}'])
-            
-            proc = await asyncio.create_subprocess_exec(
-                *args,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL
-            )
-            stdout, _ = await proc.communicate()
-            if proc.returncode == 0:
+            args.append('-')  # write PNG to stdout
+
+            returncode, stdout, _ = await run_cmd(args)
+            if returncode == 0 and stdout and stdout[:4] == b'\x89PNG':
                 return stdout
         except Exception as e:
             logger.debug(f"Screenshot failed: {e}")
         return None
-    
-    async def show_notification(self, title: str, message: str, image_path: Optional[Path] = None) -> bool:
-        """Show desktop notification."""
-        script = f'display notification "{message}" with title "{title}"'
+
+    async def show_notification(self, title: str, message: str, image_path: Path | None = None) -> bool:
+        """Show desktop notification.
+
+        macOS notifications cannot embed arbitrary images through
+        osascript; the image is referenced by name in the body instead.
+        """
+        safe_title = escape_applescript(title)
+        safe_message = escape_applescript(message)
         if image_path:
-            script += f' sound name "default"'
-        
+            safe_message = f"{safe_message} ({escape_applescript(image_path.name)})"
+
+        script = f'display notification "{safe_message}" with title "{safe_title}"'
+
         try:
-            proc = await asyncio.create_subprocess_exec(
-                'osascript', '-e', script,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL
-            )
-            await proc.communicate()
-            return proc.returncode == 0
+            returncode, _, stderr = await run_cmd(['osascript', '-e', script])
+            if returncode != 0:
+                logger.debug(f"Notification failed: {stderr.decode(errors='replace')[:200]}")
+            return returncode == 0
         except Exception as e:
             logger.debug(f"Notification failed: {e}")
         return False
@@ -268,21 +323,21 @@ class MacOSAdapter(PlatformAdapter):
 
 class MacOSApplicationDiscovery:
     """Discover image-capable applications on macOS."""
-    
-    def __init__(self, config: Dict[str, Any]):
+
+    def __init__(self, config: dict[str, Any]):
         self.config = config
-    
-    async def discover(self) -> List[Dict[str, Any]]:
+
+    async def discover(self) -> list[dict[str, Any]]:
         """Discover installed applications."""
         apps = []
-        
+
         # Standard locations
         app_dirs = [
             Path('/Applications'),
             Path('/System/Applications'),
             Path.home() / 'Applications',
         ]
-        
+
         known_image_apps = {
             'Preview': ['com.apple.Preview', 'Preview'],
             'Photos': ['com.apple.Photos', 'Photos'],
@@ -314,15 +369,20 @@ class MacOSApplicationDiscovery:
             'Slack': ['com.tinyspeck.slackmacgap', 'Slack'],
             'Telegram': ['ru.keepcoder.Telegram', 'Telegram'],
         }
-        
+
         for app_dir in app_dirs:
             if not app_dir.exists():
                 continue
-            
-            for app_path in app_dir.glob('*.app'):
+
+            try:
+                app_paths = list(app_dir.glob('*.app'))
+            except OSError:
+                continue
+
+            for app_path in app_paths:
                 name = app_path.stem
                 bundle_id = known_image_apps.get(name, [None, name])[0] or f"unknown.{name.lower()}"
-                
+
                 apps.append({
                     'name': name,
                     'executable': name,
@@ -331,11 +391,11 @@ class MacOSApplicationDiscovery:
                     'categories': [],
                     'mime_types': [],
                 })
-        
+
         return apps
 
 
-async def create_macos_adapter(config: Dict[str, Any]) -> MacOSAdapter:
+async def create_macos_adapter(config: dict[str, Any]) -> MacOSAdapter:
     """Factory function to create macOS adapter."""
     adapter = MacOSAdapter(config)
     await adapter.initialize()

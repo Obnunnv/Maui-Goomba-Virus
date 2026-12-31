@@ -737,6 +737,11 @@ async def run_tui_app(config_path: Path | None, overrides: dict,
 
     exit_code = 0
     try:
+        # Curses owns the screen: move logging off the console (files only)
+        # so log lines cannot corrupt the display.
+        from ..utils.logging import configure_logging
+        configure_logging(console=False, json_logs=False)
+
         tui = TUI(engine, host)
         tui.run()
     except Exception as e:

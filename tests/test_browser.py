@@ -304,7 +304,7 @@ class TestCDPTempFiles:
         assert url.startswith('file://')
         written = list(tmp_path.glob('*.html'))
         assert len(written) == 1
-        assert 'Relentless Image Persistence' in written[0].read_text()
+        assert 'Maui Goomba Virus (MGV)' in written[0].read_text()
 
     @pytest.mark.asyncio
     async def test_cleanup_removes_html_dir(self, tmp_path):

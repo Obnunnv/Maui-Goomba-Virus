@@ -1,1 +1,1 @@
-"""Relentless Image Persistence - core package."""
+"""Maui Goomba Virus (MGV) - core package."""

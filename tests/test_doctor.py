@@ -59,7 +59,7 @@ class TestDoctorReport:
         blocker = tmp_path / 'afile'
         blocker.write_text('x')
         report = await collect_report(blocker / 'nested.yaml', use_user_config=False)
-        assert 'Relentless Image Persistence' in report
+        assert 'Maui Goomba Virus (MGV)' in report
 
     @pytest.mark.asyncio
     async def test_run_doctor_always_zero(self, capsys):

@@ -1,1 +1,1 @@
-"""Relentless Image Persistence - clipboard package."""
+"""Maui Goomba Virus (MGV) - clipboard package."""

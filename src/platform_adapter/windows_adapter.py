@@ -1,5 +1,5 @@
 """
-Windows platform adapter for Relentless Image Persistence Automation.
+Windows platform adapter for Maui Goomba Virus (MGV) Automation.
 
 Uses PowerShell for clipboard, window enumeration (Get-Process), focus
 (SetForegroundWindow), keystrokes (SendKeys) and toast notifications.

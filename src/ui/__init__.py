@@ -1,1 +1,1 @@
-"""Relentless Image Persistence - ui package."""
+"""Maui Goomba Virus (MGV) - ui package."""

@@ -1,5 +1,5 @@
 """
-Destination registry for Relentless Image Persistence Automation.
+Destination registry for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ class DestinationRegistry:
         self._stats: dict[str, DestinationStats] = {}
         self._lock = threading.RLock()
         self._cache_path = Path(config.get('discovery', {}).get('cache_path',
-            '~/.local/share/relentless-image-persistence/discovered_apps.json')).expanduser()
+            '~/.local/share/mgv/discovered_apps.json')).expanduser()
         try:
             self._cache_path.parent.mkdir(parents=True, exist_ok=True)
         except OSError as exc:

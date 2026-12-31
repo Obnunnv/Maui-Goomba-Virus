@@ -1,1 +1,1 @@
-"""Relentless Image Persistence - registry package."""
+"""Maui Goomba Virus (MGV) - registry package."""

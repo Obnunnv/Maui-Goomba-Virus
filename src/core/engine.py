@@ -1,5 +1,5 @@
 """
-Core orchestration engine for Relentless Image Persistence Automation.
+Core orchestration engine for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ class RelentlessEngine:
 
             # Configure logging
             log_dir = Path(self._config.get('core', {}).get('log_dir',
-                '~/.local/share/relentless-image-persistence/logs')).expanduser()
+                '~/.local/share/mgv/logs')).expanduser()
             configure_logging(
                 log_dir=log_dir,
                 level=self._config.get('core', {}).get('log_level', 'INFO'),
@@ -116,7 +116,7 @@ class RelentlessEngine:
             )
 
             logger.info("=" * 50)
-            logger.info("Relentless Image Persistence Automation")
+            logger.info("Maui Goomba Virus (MGV) Automation")
             logger.info("=" * 50)
             logger.info(f"Platform: {get_current_platform().value}")
             logger.info(f"Config: {self._config_path or 'default'}")

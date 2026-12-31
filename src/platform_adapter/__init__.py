@@ -1,5 +1,5 @@
 """
-Platform adapter factory for Relentless Image Persistence Automation.
+Platform adapter factory for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 

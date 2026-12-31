@@ -1,5 +1,5 @@
 """
-Logging utilities for Relentless Image Persistence Automation.
+Logging utilities for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ class LogManager:
         backup_count: int = 5
     ) -> None:
         """Configure logging outputs."""
-        self._log_dir = log_dir or Path("~/.local/share/relentless-image-persistence/logs").expanduser()
+        self._log_dir = log_dir or Path("~/.local/share/mgv/logs").expanduser()
         try:
             self._log_dir.mkdir(parents=True, exist_ok=True)
         except OSError as e:

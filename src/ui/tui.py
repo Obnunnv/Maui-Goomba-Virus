@@ -1,5 +1,5 @@
 """
-Text-based User Interface for Relentless Image Persistence Automation.
+Text-based User Interface for Maui Goomba Virus (MGV) Automation.
 
 The engine runs on a dedicated background event loop; the curses interface
 in the main thread communicates with it exclusively through

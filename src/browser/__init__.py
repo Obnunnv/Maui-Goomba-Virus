@@ -1,1 +1,1 @@
-"""Relentless Image Persistence - browser package."""
+"""Maui Goomba Virus (MGV) - browser package."""

@@ -1,5 +1,5 @@
 """
-Scheduling engine for Relentless Image Persistence Automation.
+Scheduling engine for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 

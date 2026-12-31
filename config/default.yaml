@@ -1,4 +1,4 @@
-# Relentless Image Persistence Automation Configuration
+# Maui Goomba Virus (MGV) Configuration
 
 # Core Settings
 core:
@@ -21,7 +21,7 @@ core:
   # Persist execution logs
   persist_logs: true
   # Log directory
-  log_dir: "~/.local/share/relentless-image-persistence/logs"
+  log_dir: "~/.local/share/mgv/logs"
 
 # Image Settings
 image:
@@ -46,7 +46,7 @@ destinations:
   browser: true
   file_system: true
   notifications: true
-  widgets: false  # Platform-specific
+  widgets: false  # Platform-specific (wallpaper)
 
 # Application Discovery
 discovery:
@@ -55,7 +55,7 @@ discovery:
   # Cache discovered applications
   cache_enabled: true
   # Cache file path
-  cache_path: "~/.local/share/relentless-image-persistence/discovered_apps.json"
+  cache_path: "~/.local/share/mgv/discovered_apps.json"
   # Minimum confidence for auto-inclusion (0.0-1.0)
   min_confidence: 0.6
   # Excluded applications (never target)
@@ -69,7 +69,7 @@ discovery:
 browser:
   # Enabled browser automation
   enabled: true
-  # Preferred browser (auto, chrome, firefox, safari, edge)
+  # Preferred browser (auto, chrome, firefox, edge, brave, vivaldi)
   preferred: "auto"
   # Reuse existing browser sessions
   reuse_sessions: true
@@ -90,6 +90,8 @@ browser:
     - "local_editor"
   # New tab delay (seconds)
   new_tab_delay: 1
+  # Run headless (no visible window)
+  headless: false
 
 # Clipboard Settings
 clipboard:
@@ -128,11 +130,13 @@ scheduling:
   cooldown_base_seconds: 60
   # Maximum cooldown (seconds)
   cooldown_cap_seconds: 1800
+  # Idle query timeout in seconds
+  idle_query_timeout: 8
 
 # File system destinations
 file_system:
   # Directory for persisted image copies
-  output_dir: "~/Pictures/RelentlessImages"
+  output_dir: "~/Pictures/MGVImages"
   # Skip writing when the image is unchanged since the last write
   skip_duplicates: true
   # Maximum generated files kept per directory (0 = unlimited)
@@ -141,7 +145,7 @@ file_system:
 # Wallpaper destination (enable via destinations.widgets or --widgets)
 wallpaper:
   # Stable location for the wallpaper copy
-  path: "~/.local/share/relentless-image-persistence/wallpaper"
+  path: "~/.local/share/mgv/wallpaper"
 
 # UI Settings
 ui:

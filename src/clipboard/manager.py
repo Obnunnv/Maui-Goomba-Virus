@@ -1,5 +1,5 @@
 """
-Clipboard management for Relentless Image Persistence Automation.
+Clipboard management for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 

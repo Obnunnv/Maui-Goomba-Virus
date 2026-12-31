@@ -1,1 +1,1 @@
-"""Relentless Image Persistence - discovery package."""
+"""Maui Goomba Virus (MGV) - discovery package."""

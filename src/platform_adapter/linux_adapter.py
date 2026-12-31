@@ -1,5 +1,5 @@
 """
-Linux platform adapter for Relentless Image Persistence Automation.
+Linux platform adapter for Maui Goomba Virus (MGV) Automation.
 
 Uses X11 tools (xdotool/wmctrl/xprop) with Wayland fallbacks (wl-copy and
 wl-clipboard where available). All external commands go through the

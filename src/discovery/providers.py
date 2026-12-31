@@ -1,5 +1,5 @@
 """
-Destination providers for Relentless Image Persistence Automation.
+Destination providers for Maui Goomba Virus (MGV) Automation.
 
 Providers translate registry destinations into concrete actions:
 - ClipboardProvider: place the image on the system clipboard.
@@ -576,7 +576,7 @@ class BrowserProvider(DestinationProvider):
         """
         try:
             html = self._create_image_html(image)
-            cache_dir = Path(tempfile.gettempdir()) / 'relentless-image-persistence'
+            cache_dir = Path(tempfile.gettempdir()) / 'mgv'
             cache_dir.mkdir(parents=True, exist_ok=True)
             file_path = cache_dir / f"page_{int(time.time() * 1000)}.html"
             file_path.write_text(html, encoding='utf-8')
@@ -610,7 +610,7 @@ class BrowserProvider(DestinationProvider):
         return f'''<!DOCTYPE html>
 <html>
 <head>
-    <title>Relentless Image Persistence</title>
+    <title>Maui Goomba Virus (MGV)</title>
     <style>
         body {{ margin: 0; padding: 20px; background: #1a1a1a; display: flex; flex-direction: column; align-items: center; min-height: 100vh; font-family: sans-serif; }}
         h1 {{ color: #fff; margin-bottom: 20px; }}
@@ -619,7 +619,7 @@ class BrowserProvider(DestinationProvider):
     </style>
 </head>
 <body>
-    <h1>Relentless Image Persistence</h1>
+    <h1>Maui Goomba Virus (MGV)</h1>
     <img src="{data_url}" alt="Persisted Image" />
     <div class="info">
         {image.path.name} &bull; {image.width}&times;{image.height} &bull; {image.size_bytes:,} bytes
@@ -818,7 +818,7 @@ class NotificationProvider(DestinationProvider):
             return False
         try:
             return await self._adapter.show_notification(
-                "Relentless Image Persistence",
+                "Maui Goomba Virus (MGV)",
                 "Test notification with image",
                 temp_path
             )
@@ -855,7 +855,7 @@ class NotificationProvider(DestinationProvider):
 
         try:
             success = await self._adapter.show_notification(
-                "Relentless Image Persistence",
+                "Maui Goomba Virus (MGV)",
                 f"Image: {image.path.name}",
                 temp_path
             )
@@ -891,7 +891,7 @@ class WallpaperProvider(DestinationProvider):
         self._adapter = platform_adapter
         self._config = config
         wallpaper_config = config.get('wallpaper', {}) or {}
-        default_path = Path('~/.local/share/relentless-image-persistence/wallpaper').expanduser()
+        default_path = Path('~/.local/share/mgv/wallpaper').expanduser()
         self._wallpaper_dir = Path(wallpaper_config.get('path', str(default_path))).expanduser()
         self._backend: str | None = None
         self._detected = False

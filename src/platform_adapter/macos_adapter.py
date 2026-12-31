@@ -1,5 +1,5 @@
 """
-macOS platform adapter for Relentless Image Persistence Automation.
+macOS platform adapter for Maui Goomba Virus (MGV) Automation.
 
 Uses osascript (AppleScript) for window management, keystrokes, clipboard
 and notifications. All user-controlled strings are escaped before being

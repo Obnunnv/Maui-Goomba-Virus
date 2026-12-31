@@ -1,5 +1,5 @@
 """
-Configuration management for Relentless Image Persistence Automation.
+Configuration management for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ class CoreConfig:
     dry_run: bool = False
     log_level: str = "INFO"
     persist_logs: bool = True
-    log_dir: str = "~/.local/share/relentless-image-persistence/logs"
+    log_dir: str = "~/.local/share/mgv/logs"
 
 
 @dataclass
@@ -95,7 +95,7 @@ class DestinationsConfig:
 class DiscoveryConfig:
     scan_interval: int = 300
     cache_enabled: bool = True
-    cache_path: str = "~/.local/share/relentless-image-persistence/discovered_apps.json"
+    cache_path: str = "~/.local/share/mgv/discovered_apps.json"
     min_confidence: float = 0.6
     excluded_apps: list[str] = field(default_factory=list)
     excluded_windows: list[str] = field(default_factory=list)
@@ -189,7 +189,7 @@ class ConfigManager:
     def __init__(self, config_path: Path | None = None, user_config_path: Path | None = None,
                  use_user_config: bool = True):
         self._config_path = config_path or self._resolve_default_config_path()
-        self._user_config_path = user_config_path or Path("~/.config/relentless-image-persistence/config.yaml").expanduser()
+        self._user_config_path = user_config_path or Path("~/.config/mgv/config.yaml").expanduser()
         self._use_user_config = use_user_config
         self._lock = threading.RLock()
         self._config: dict[str, Any] = {}
@@ -236,7 +236,7 @@ class ConfigManager:
                 'long_delay_min': 30, 'long_delay_max': 60, 'long_delay_probability': 0.1,
                 'max_actions_per_session': 0, 'dry_run': False, 'log_level': 'INFO',
                 'persist_logs': True,
-                'log_dir': '~/.local/share/relentless-image-persistence/logs',
+                'log_dir': '~/.local/share/mgv/logs',
             },
             'image': {
                 'source_path': '',
@@ -250,7 +250,7 @@ class ConfigManager:
             },
             'discovery': {
                 'scan_interval': 300, 'cache_enabled': True,
-                'cache_path': '~/.local/share/relentless-image-persistence/discovered_apps.json',
+                'cache_path': '~/.local/share/mgv/discovered_apps.json',
                 'min_confidence': 0.6, 'excluded_apps': [], 'excluded_windows': [],
                 'preferred_apps': [],
             },

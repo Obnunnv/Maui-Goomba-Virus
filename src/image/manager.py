@@ -1,5 +1,5 @@
 """
-Image management for Relentless Image Persistence Automation.
+Image management for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 

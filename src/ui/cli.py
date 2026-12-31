@@ -1,5 +1,5 @@
 """
-Command-line interface for Relentless Image Persistence Automation.
+Command-line interface for Maui Goomba Virus (MGV) Automation.
 
 CLI flags are applied as in-memory overrides; the user's config file is
 never rewritten as a side effect of running the tool.
@@ -16,7 +16,7 @@ from ..utils.logging import configure_logging, get_logger
 
 logger = get_logger(__name__)
 
-__version__ = '1.1.0'
+__version__ = '1.0.0'
 
 
 def _build_overrides(parsed: argparse.Namespace) -> dict:
@@ -62,24 +62,24 @@ class CLI:
     def _create_parser(self) -> argparse.ArgumentParser:
         """Create argument parser."""
         parser = argparse.ArgumentParser(
-            prog='relentless',
-            description='Relentless Image Persistence Automation',
+            prog='mgv',
+            description='Maui Goomba Virus (MGV) - Cross-platform desktop image persistence automation',
             formatter_class=argparse.RawDescriptionHelpFormatter,
             epilog='''
 Examples:
-  relentless --image ~/Pictures/photo.png
-  relentless --image ~/Pictures/photo.png --dry-run
-  relentless --config ~/.config/relentless/config.yaml
-  relentless --list-destinations
-  relentless --image photo.png --tui
-  relentless --image photo.png --exclude slack --exclude "My Browser"
+  mgv --image ~/Pictures/photo.png
+  mgv --image ~/Pictures/photo.png --dry-run
+  mgv --config ~/.config/mgv/config.yaml
+  mgv --list-destinations
+  mgv --image photo.png --tui
+  mgv --image photo.png --exclude slack --exclude "My Browser"
             '''
         )
 
         parser.add_argument(
             '--image', '-i',
             type=str,
-            help='Path to source image'
+            help='Path to source image (required)'
         )
 
         parser.add_argument(
@@ -160,7 +160,7 @@ Examples:
         parser.add_argument(
             '--no-user-config',
             action='store_true',
-            help='Ignore ~/.config/relentless-image-persistence/config.yaml'
+            help='Ignore user config file (~/.config/mgv/config.yaml)'
         )
 
         parser.add_argument(
@@ -172,7 +172,7 @@ Examples:
         parser.add_argument(
             '--version',
             action='version',
-            version=f'Relentless Image Persistence {__version__}'
+            version=f'Maui Goomba Virus (MGV) {__version__}'
         )
 
         return parser
@@ -187,17 +187,13 @@ Examples:
         # Handle config
         config_path = Path(parsed.config).expanduser() if parsed.config else None
 
+        # Build in-memory overrides from CLI flags.
+        overrides = _build_overrides(parsed)
+
         # Diagnostics run before any engine initialization (no side effects).
         if parsed.doctor:
             from .doctor import run_doctor
             return await run_doctor(config_path, use_user_config=not parsed.no_user_config)
-
-        # Build in-memory overrides from CLI flags.
-        overrides = _build_overrides(parsed)
-
-        if parsed.tui:
-            return await self._run_tui(config_path, overrides, parsed.exclude,
-                                       use_user_config=not parsed.no_user_config)
 
         # Create engine with overrides applied before initialization.
         self._engine = RelentlessEngine(config_path, use_user_config=not parsed.no_user_config)
@@ -228,24 +224,13 @@ Examples:
         finally:
             await self._engine.cleanup()
 
-    async def _run_tui(self, config_path: Path | None, overrides: dict,
-                      exclude: list[str], use_user_config: bool = True) -> int:
-        """Run the curses TUI with the engine on a dedicated event loop."""
-        if not sys.stdout.isatty():
-            print("Error: --tui requires an interactive terminal. Use the default CLI mode.",
-                  file=sys.stderr)
-            return 2
-
-        from .tui import run_tui_app
-        return await run_tui_app(config_path, overrides, exclude,
-                                 use_user_config=use_user_config)
-
     async def _list_destinations(self) -> int:
         """List discovered destinations."""
+        engine = self._require_engine
         print("\nDiscovering destinations...")
-        await self._require_engine.discover()
+        await engine.discover()
 
-        dests = self._require_engine.get_destinations(enabled_only=False)
+        dests = engine.get_destinations(enabled_only=False)
 
         if not dests:
             print("No destinations found.")
@@ -280,34 +265,35 @@ Examples:
 
     async def _discover_only(self) -> int:
         """Run discovery only."""
+        engine = self._require_engine
         print("Running discovery...")
-        count = await self._require_engine.discover()
+        count = await engine.discover()
         print(f"Discovered {count} new destinations")
         return 0
 
     async def _run_main(self) -> int:
         """Run main automation loop."""
-        print("\nStarting Relentless Image Persistence Automation")
+        engine = self._require_engine
+        print("\nStarting Maui Goomba Virus (MGV) Automation")
         print("Press Ctrl+C to stop\n")
 
         # Register callbacks for status updates
-        self._require_engine.register_callback('started', self._on_started)
-        self._require_engine.register_callback('stopped', self._on_stopped)
-        self._require_engine.register_callback('paused', self._on_paused)
-        self._require_engine.register_callback('resumed', self._on_resumed)
+        engine.register_callback('started', self._on_started)
+        engine.register_callback('stopped', self._on_stopped)
+        engine.register_callback('paused', self._on_paused)
+        engine.register_callback('resumed', self._on_resumed)
 
         # Start engine
-        if not await self._require_engine.start():
+        if not await engine.start():
             logger.error("Failed to start engine")
             return 1
 
         # Wait for shutdown (signal handlers call engine.stop()).
         try:
-            await self._require_engine.wait_for_shutdown()
+            await engine.wait_for_shutdown()
         except KeyboardInterrupt:
-            # Fallback when signal handling is unavailable.
             print("\n\nInterrupted, stopping...")
-            await self._require_engine.stop()
+            await engine.stop()
 
         # Print final stats
         self._print_final_stats()
@@ -328,9 +314,7 @@ Examples:
 
     def _print_final_stats(self) -> None:
         """Print final session statistics."""
-        engine = self._engine
-        if engine is None:
-            return
+        engine = self._require_engine
         stats = engine.get_session_stats()
 
         print("\n" + "=" * 50)
@@ -346,15 +330,13 @@ Examples:
         print(f"Enabled destinations: {stats.get('registry', {}).get('enabled_destinations', 0)}")
 
         # Recent actions
-        recent = self._require_engine.get_recent_actions(10)
+        recent = engine.get_recent_actions(10)
         if recent:
             print("\nRecent actions:")
-            icons = {'success': '+', 'failed': 'x', 'skipped': '~'}
             for a in recent:
-                status_icon = icons.get(a['status'], '?')
+                status_icon = "+" if a['status'] == 'success' else "x" if a['status'] == 'failed' else "~"
                 duration_str = f"{a['duration']:.1f}s" if a['duration'] is not None else "N/A"
-                error_str = f" - {a['error']}" if a.get('error') else ""
-                print(f"  {status_icon} {a['destination']} via {a['method']} ({duration_str}){error_str}")
+                print(f"  {status_icon} {a['destination']} via {a['method']} ({duration_str})")
 
 
 async def main(args: list[str] | None = None) -> int:

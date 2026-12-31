@@ -1,5 +1,5 @@
 """
-Core type definitions for Relentless Image Persistence Automation.
+Core type definitions for Maui Goomba Virus (MGV) Automation.
 """
 from __future__ import annotations
 

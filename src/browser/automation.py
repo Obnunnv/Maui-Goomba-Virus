@@ -1,5 +1,5 @@
 """
-Browser automation for Relentless Image Persistence Automation.
+Browser automation for Maui Goomba Virus (MGV) Automation.
 
 Two backends are supported:
 - CDPBrowserAutomation: talks to Chromium-based browsers over the Chrome
@@ -244,7 +244,7 @@ class CDPBrowserAutomation(BrowserAutomation):
                     args.append('--headless=new')
 
                 # Use a dedicated profile so we never touch the user's browser data.
-                profile_dir = Path.home() / f'.config/relentless-browser-{self._browser}'
+                profile_dir = Path.home() / f'.config/mgv-browser-{self._browser}'
                 profile_dir.mkdir(parents=True, exist_ok=True)
                 args.append(f'--user-data-dir={profile_dir}')
 
@@ -540,7 +540,7 @@ class CDPBrowserAutomation(BrowserAutomation):
         }})()
         '''
 
-    def _html_page(self, image: ImageInfo, title: str = 'Relentless Image') -> str:
+    def _html_page(self, image: ImageInfo, title: str = 'Maui Goomba Virus (MGV)') -> str:
         """Build a standalone HTML page displaying the image."""
         # Escape the data URL for safe HTML attribute embedding.
         data_url = (image.data_url or '').replace('"', '&quot;').replace('<', '&lt;')
@@ -557,7 +557,7 @@ class CDPBrowserAutomation(BrowserAutomation):
     </style>
 </head>
 <body>
-    <h1>Relentless Image Persistence</h1>
+    <h1>Maui Goomba Virus (MGV)</h1>
     <img src="{data_url}" alt="Persisted Image" />
     <div class="info">{image.path.name} &bull; {image.width}&times;{image.height} &bull; {image.size_bytes:,} bytes</div>
 </body>
@@ -781,7 +781,7 @@ class WebDriverBrowserAutomation(BrowserAutomation):
             html_content = f'''<!DOCTYPE html>
 <html>
 <head>
-    <title>Relentless Image</title>
+    <title>Maui Goomba Virus (MGV)</title>
     <style>
         body {{ margin: 0; padding: 20px; background: #1a1a1a; display: flex; justify-content: center;
                align-items: center; min-height: 100vh; }}

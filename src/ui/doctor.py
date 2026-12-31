@@ -1,7 +1,7 @@
 """
 Diagnostic command: report what this installation can actually do.
 
-``relentless --doctor`` prints a capability report (platform, clipboard
+``mgv --doctor`` prints a capability report (platform, clipboard
 tools, window tools, browser backends, wallpaper backends, config status)
 without changing anything. It exists so users - and the project's own
 honesty ledger - can see exactly which integrations are available on a
@@ -42,7 +42,7 @@ async def collect_report(config_path: Path | None = None,
     lines: list[str] = []
     add = lines.append
 
-    add("Relentless Image Persistence - Diagnostic Report")
+    add("Maui Goomba Virus (MGV) - Diagnostic Report")
     add("=" * 62)
 
     # --- Platform ---

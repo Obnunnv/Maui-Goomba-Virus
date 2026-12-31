@@ -1,1 +1,1 @@
-"""Relentless Image Persistence - scheduling package."""
+"""Maui Goomba Virus (MGV) - scheduling package."""

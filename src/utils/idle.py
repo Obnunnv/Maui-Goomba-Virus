@@ -55,7 +55,12 @@ async def _linux_idle() -> float | None:
 
 
 async def _macos_idle() -> float | None:
-    """Idle seconds via IOHIDSystem HIDIdleTime (nanoseconds)."""
+    """Idle seconds via IOHIDSystem HIDIdleTime (nanoseconds).
+
+    Note: On macOS 10.15+ (Catalina), accessing IOHIDSystem requires
+    Accessibility permissions (System Settings → Privacy & Security → Accessibility).
+    Without permissions, ioreg returns no HIDIdleTime data.
+    """
     if not shutil.which('ioreg'):
         return None
     try:
@@ -67,6 +72,13 @@ async def _macos_idle() -> float | None:
             match = re.search(r'"HIDIdleTime"\s*=\s*(\d+)', text)
             if match:
                 return int(match.group(1)) / 1_000_000_000.0
+            else:
+                # HIDIdleTime not found - likely missing Accessibility permissions
+                logger.debug(
+                    "ioreg returned no HIDIdleTime. On macOS 10.15+, this requires "
+                    "Accessibility permissions (System Settings → Privacy & Security → Accessibility). "
+                    "Grant permissions to your terminal or the app running this code."
+                )
     except Exception as e:
         logger.debug(f"ioreg idle query failed: {e}")
     return None

@@ -274,21 +274,39 @@ class ClipboardManager:
     async def _set_image_macos(self, image_bytes: bytes, mime_type: str) -> bool:
         """Set image on macOS clipboard.
 
-        The pasteboard PNG flavor only accepts PNG data, so non-PNG images
-        are converted with Pillow when available. The temp path is escaped
-        before interpolation into the AppleScript source.
-        """
-        data_to_write = image_bytes
-        suffix = 'png'
+        Supports multiple pasteboard types based on MIME type:
+        - PNG: «class PNGf»
+        - JPEG: «class JPEG»
+        - TIFF: «class TIFF»
+        - BMP: «class BMPf»
 
-        if mime_type != 'image/png':
-            converted = self._convert_to_png(image_bytes)
-            if converted is not None:
+        Non-PNG images are converted with Pillow when available.
+        The temp path is escaped before interpolation into the AppleScript source.
+        """
+        # Map MIME types to pasteboard types and file extensions
+        pasteboard_map = {
+            'image/png': ('PNGf', 'png'),
+            'image/jpeg': ('JPEG', 'jpg'),
+            'image/tiff': ('TIFF', 'tiff'),
+            'image/bmp': ('BMPf', 'bmp'),
+        }
+
+        pasteboard_type, suffix = pasteboard_map.get(mime_type, ('PNGf', 'png'))
+        data_to_write = image_bytes
+
+        # Convert if needed (e.g., JPEG -> JPEG for better quality, or non-supported -> PNG)
+        if mime_type not in pasteboard_map:
+            if mime_type == 'image/gif':
+                # GIF -> PNG (animation lost, but better than nothing)
+                converted = self._convert_to_png(image_bytes)
+                if converted is not None:
+                    data_to_write = converted
+                    pasteboard_type, suffix = 'PNGf', 'png'
+            elif (converted := self._convert_to_png(image_bytes)) is not None:
                 data_to_write = converted
-                suffix = 'png'
+                pasteboard_type, suffix = 'PNGf', 'png'
             else:
-                # Without Pillow we can only place PNG on the pasteboard reliably.
-                logger.warning(f"Cannot convert {mime_type} to PNG; clipboard set may fail")
+                logger.warning(f"Cannot convert {mime_type} to supported format; clipboard set may fail")
 
         temp_path: str | None = None
         try:
@@ -299,7 +317,7 @@ class ClipboardManager:
             escaped = temp_path.replace('\\', '\\\\').replace('"', '\\"')
             script = (
                 'set theFile to POSIX file "' + escaped + '"\n'
-                'set theImage to read theFile as «class PNGf»\n'
+                f'set theImage to read theFile as «class {pasteboard_type}»\n'
                 'set the clipboard to theImage'
             )
             returncode, _, stderr = await self._run_clipboard_cmd(['osascript', '-e', script])
@@ -416,22 +434,24 @@ class ClipboardManager:
         return None
 
     async def _get_image_macos(self) -> bytes | None:
-        """Get image from macOS clipboard as PNG bytes."""
-        script = (
-            'try\n'
-            '    set pngData to the clipboard as «class PNGf»\n'
-            '    return pngData\n'
-            'on error\n'
-            '    return missing value\n'
-            'end try'
-        )
-        returncode, stdout, _ = await self._run_clipboard_cmd(['osascript', '-e', script])
-        if returncode == 0:
-            # osascript writes raw bytes; decode defensively as latin-1 to
-            # preserve byte values, then re-encode.
-            output = stdout
-            if output and output != b'missing value':
-                return output
+        """Get image from macOS clipboard, trying multiple pasteboard types."""
+        # Try multiple pasteboard types in order of preference
+        pasteboard_types = ['PNGf', 'TIFF', 'JPEG', 'BMPf', 'GIFf']
+        for pb_type in pasteboard_types:
+            script = (
+                'try\n'
+                f'    set imgData to the clipboard as «class {pb_type}»\n'
+                '    return imgData\n'
+                'on error\n'
+                '    return missing value\n'
+                'end try'
+            )
+            returncode, stdout, _ = await self._run_clipboard_cmd(['osascript', '-e', script])
+            if returncode == 0:
+                output = stdout
+                if output and output != b'missing value':
+                    logger.debug(f"Got image from clipboard as {pb_type} ({len(output)} bytes)")
+                    return output
         return None
 
     async def _get_image_windows(self) -> bytes | None:

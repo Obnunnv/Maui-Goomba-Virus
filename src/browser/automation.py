@@ -88,6 +88,8 @@ class BrowserDetector:
         },
         'safari': {
             'darwin': ['/Applications/Safari.app/Contents/MacOS/Safari'],
+            # Note: Safari does not support CDP. It will fall back to WebDriver
+            # (Playwright/Selenium) which has limited/experimental Safari support.
         },
         'brave': {
             'linux': ['brave-browser', 'brave'],

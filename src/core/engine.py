@@ -17,6 +17,7 @@ from ..config.manager import ConfigManager, get_config_manager
 from ..discovery.providers import create_providers
 from ..image.manager import ImageManager, create_image_manager
 from ..platform_adapter import (
+    create_application_discovery,
     create_platform_adapter,
     get_current_platform,
 )
@@ -28,6 +29,7 @@ from .types import (
     AutomationAction,
     Destination,
     ImageInfo,
+    PlatformAdapter,
     SessionStats,
 )
 
@@ -55,10 +57,10 @@ class RelentlessEngine:
         self._config: dict[str, Any] = {}
 
         # Components
-        self._platform_adapter = None
+        self._platform_adapter: PlatformAdapter | None = None
         self._image_manager: ImageManager | None = None
         self._clipboard_manager: ClipboardManager | None = None
-        self._browser_manager = None
+        self._browser_manager: Any = None
         self._providers: list = []
         self._registry: DestinationRegistry | None = None
         self._discovery: DestinationDiscovery | None = None
@@ -80,6 +82,9 @@ class RelentlessEngine:
 
         # Tracked background tasks (prevents garbage collection mid-run)
         self._bg_tasks: set = set()
+
+        # Known image-capable applications (advisory confidence boost)
+        self._known_image_apps: set = set()
 
     async def initialize(self) -> bool:
         """Initialize all components."""
@@ -122,9 +127,9 @@ class RelentlessEngine:
                 self._config.get('image', {}).get('source_path')
             )
 
-            if not image_result.valid:
+            if not image_result.valid or image_result.info is None:
                 logger.error(f"Failed to load image: {image_result.error}")
-                self._state.error = image_result.error
+                self._state.error = image_result.error or "Image load failed"
                 return False
 
             self._state.current_image = image_result.info
@@ -145,11 +150,23 @@ class RelentlessEngine:
             if self._config.get('image', {}).get('copy_on_startup', True):
                 if await self._clipboard_manager.set_image(self._state.current_image):
                     logger.info("Image copied to clipboard")
+                    # Optionally verify the clipboard actually holds it.
+                    if self._config.get('image', {}).get('verify_clipboard', True):
+                        checksum = self._state.current_image.checksum
+                        if checksum and not await self._clipboard_manager.verify_clipboard(checksum):
+                            logger.warning(
+                                "Clipboard verification failed: the clipboard may have "
+                                "re-encoded the image or another application took it"
+                            )
                 else:
                     logger.warning("Could not copy image to clipboard at startup")
 
             # Initialize browser
             self._browser_manager = await create_browser_manager(self._config)
+
+            # Build the known-image-app set (advisory confidence boost only;
+            # nothing is ever launched from it).
+            self._known_image_apps = await self._discover_known_image_apps()
 
             # Create providers (share the clipboard manager)
             self._providers = create_providers(
@@ -157,6 +174,7 @@ class RelentlessEngine:
                 self._browser_manager,
                 self._config,
                 clipboard_manager=self._clipboard_manager,
+                known_image_apps=self._known_image_apps,
             )
 
             # Create registry
@@ -195,6 +213,11 @@ class RelentlessEngine:
 
             # Long-session stability: pick up edits to the source image.
             self._scheduler.set_image_refresher(self._refresh_source_image)
+
+            # Real user-idle detection when the platform supports it.
+            if self._config.get('scheduling', {}).get('pause_on_user_activity', True):
+                from ..utils.idle import get_idle_seconds
+                self._scheduler.set_idle_detector(get_idle_seconds)
 
             # Keep engine session stats in sync and finish the session when
             # the scheduler ends on its own (e.g. max actions reached).
@@ -411,6 +434,36 @@ class RelentlessEngine:
                     del stats.errors[:len(stats.errors) - 200]
         elif action.status == ActionStatus.SKIPPED:
             stats.skipped_actions += 1
+
+    async def _discover_known_image_apps(self, timeout: float = 20.0) -> set:
+        """Discover installed image-capable applications (advisory only).
+
+        The resulting set boosts the confidence of matching open windows so
+        known image tools are preferred targets. Nothing is ever launched
+        from this list.
+        """
+        try:
+            app_discovery = await create_application_discovery(self._config)
+            if app_discovery is None:
+                return set()
+            apps = await asyncio.wait_for(app_discovery.discover(), timeout=timeout)
+            known: set = set()
+            for app in apps or []:
+                if not isinstance(app, dict):
+                    continue
+                for key in ('name', 'executable'):
+                    value = str(app.get(key, '')).lower().strip()
+                    if value:
+                        known.add(value)
+            logger.debug(f"Known image-capable applications: {len(known)}")
+            return known
+        except asyncio.TimeoutError:
+            logger.debug(f"Application discovery timed out after {timeout}s")
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.debug(f"Application discovery failed: {e}")
+        return set()
 
     def _spawn_background(self, coro) -> asyncio.Task:
         """Spawn a tracked background task (references kept until done)."""

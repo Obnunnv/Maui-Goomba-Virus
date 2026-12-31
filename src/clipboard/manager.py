@@ -314,9 +314,8 @@ class ClipboardManager:
             from PIL import Image
             with Image.open(io.BytesIO(image_bytes)) as img:
                 output = io.BytesIO()
-                if img.mode not in ('RGB', 'RGBA'):
-                    img = img.convert('RGBA')
-                img.save(output, format='PNG')
+                png_source = img.convert('RGBA') if img.mode not in ('RGB', 'RGBA') else img
+                png_source.save(output, format='PNG')
                 return output.getvalue()
         except Exception as e:
             logger.debug(f"PNG conversion failed: {e}")
@@ -493,9 +492,9 @@ class ClipboardManager:
 
             def signature(data: bytes) -> tuple | None:
                 with Image.open(io.BytesIO(data)) as img:
-                    img = img.convert('RGBA')
-                    pixel_hash = _hashlib.sha256(img.tobytes()).hexdigest()
-                    return img.size, pixel_hash
+                    rgba = img.convert('RGBA')
+                    pixel_hash = _hashlib.sha256(rgba.tobytes()).hexdigest()
+                    return rgba.size, pixel_hash
 
             return signature(a) == signature(b)
         except Exception as e:

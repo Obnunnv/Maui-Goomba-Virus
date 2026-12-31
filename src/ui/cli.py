@@ -52,6 +52,13 @@ class CLI:
         self._engine: RelentlessEngine | None = None
         self._parser = self._create_parser()
 
+    @property
+    def _require_engine(self) -> RelentlessEngine:
+        """Return the initialized engine or raise a clear error."""
+        if self._engine is None:
+            raise RuntimeError("Engine is not initialized")
+        return self._engine
+
     def _create_parser(self) -> argparse.ArgumentParser:
         """Create argument parser."""
         parser = argparse.ArgumentParser(
@@ -225,9 +232,9 @@ Examples:
     async def _list_destinations(self) -> int:
         """List discovered destinations."""
         print("\nDiscovering destinations...")
-        await self._engine.discover()
+        await self._require_engine.discover()
 
-        dests = self._engine.get_destinations(enabled_only=False)
+        dests = self._require_engine.get_destinations(enabled_only=False)
 
         if not dests:
             print("No destinations found.")
@@ -236,7 +243,7 @@ Examples:
         print(f"\nFound {len(dests)} destinations:\n")
 
         # Group by type
-        by_type = {}
+        by_type: dict[str, list[dict]] = {}
         for d in dests:
             t = d['type']
             if t not in by_type:
@@ -263,7 +270,7 @@ Examples:
     async def _discover_only(self) -> int:
         """Run discovery only."""
         print("Running discovery...")
-        count = await self._engine.discover()
+        count = await self._require_engine.discover()
         print(f"Discovered {count} new destinations")
         return 0
 
@@ -273,23 +280,23 @@ Examples:
         print("Press Ctrl+C to stop\n")
 
         # Register callbacks for status updates
-        self._engine.register_callback('started', self._on_started)
-        self._engine.register_callback('stopped', self._on_stopped)
-        self._engine.register_callback('paused', self._on_paused)
-        self._engine.register_callback('resumed', self._on_resumed)
+        self._require_engine.register_callback('started', self._on_started)
+        self._require_engine.register_callback('stopped', self._on_stopped)
+        self._require_engine.register_callback('paused', self._on_paused)
+        self._require_engine.register_callback('resumed', self._on_resumed)
 
         # Start engine
-        if not await self._engine.start():
+        if not await self._require_engine.start():
             logger.error("Failed to start engine")
             return 1
 
         # Wait for shutdown (signal handlers call engine.stop()).
         try:
-            await self._engine.wait_for_shutdown()
+            await self._require_engine.wait_for_shutdown()
         except KeyboardInterrupt:
             # Fallback when signal handling is unavailable.
             print("\n\nInterrupted, stopping...")
-            await self._engine.stop()
+            await self._require_engine.stop()
 
         # Print final stats
         self._print_final_stats()
@@ -310,9 +317,10 @@ Examples:
 
     def _print_final_stats(self) -> None:
         """Print final session statistics."""
-        if not self._engine:
+        engine = self._engine
+        if engine is None:
             return
-        stats = self._engine.get_session_stats()
+        stats = engine.get_session_stats()
 
         print("\n" + "=" * 50)
         print("SESSION STATISTICS")
@@ -327,7 +335,7 @@ Examples:
         print(f"Enabled destinations: {stats.get('registry', {}).get('enabled_destinations', 0)}")
 
         # Recent actions
-        recent = self._engine.get_recent_actions(10)
+        recent = self._require_engine.get_recent_actions(10)
         if recent:
             print("\nRecent actions:")
             icons = {'success': '+', 'failed': 'x', 'skipped': '~'}

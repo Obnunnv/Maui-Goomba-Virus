@@ -196,7 +196,7 @@ class CDPBrowserAutomation(BrowserAutomation):
                         '/Applications/Vivaldi.app/Contents/MacOS/Vivaldi'],
         }
 
-        paths = browser_paths.get(self._browser, [])
+        paths = browser_paths.get(self._browser or '', [])
         for path in paths:
             if not (shutil.which(path) or Path(path).exists()):
                 continue
@@ -230,7 +230,7 @@ class CDPBrowserAutomation(BrowserAutomation):
 
                 if self._ws_url:
                     self._session = BrowserSession(
-                        browser=self._browser,
+                        browser=self._browser or 'chromium',
                         profile=str(profile_dir),
                         process_id=proc.pid
                     )
@@ -310,19 +310,19 @@ class CDPBrowserAutomation(BrowserAutomation):
             timeout = aiohttp.ClientTimeout(total=CDP_WS_TIMEOUT)
             async with aiohttp.ClientSession(timeout=timeout) as session, \
                     session.ws_connect(ws_url) as ws:
-                for msg in messages:
-                    await ws.send_json(msg)
+                for out_msg in messages:
+                    await ws.send_json(out_msg)
                 if wait_for_id is None:
                     return {}
-                async for msg in ws:
-                    if msg.type == aiohttp.WSMsgType.TEXT:
+                async for in_msg in ws:
+                    if in_msg.type == aiohttp.WSMsgType.TEXT:
                         try:
-                            data = msg.json()
+                            data = in_msg.json()
                         except (json.JSONDecodeError, ValueError):
                             continue
                         if data.get('id') == wait_for_id:
                             return data
-                    elif msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
+                    elif in_msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
                         break
         except Exception as e:
             logger.debug(f"CDP websocket call failed: {e}")
@@ -517,11 +517,11 @@ class WebDriverBrowserAutomation(BrowserAutomation):
 
     def __init__(self, config: dict[str, Any]):
         self.config = config
-        self._driver = None
-        self._playwright = None
-        self._browser = None
-        self._context = None
-        self._page = None
+        self._driver: Any = None
+        self._playwright: Any = None
+        self._browser: Any = None
+        self._context: Any = None
+        self._page: Any = None
         self._initialized = False
         self._backend: str | None = None  # 'playwright' or 'selenium'
         self._html_dir: Path | None = None

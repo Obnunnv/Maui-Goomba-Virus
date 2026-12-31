@@ -43,7 +43,7 @@ class JSONFormatter(logging.Formatter):
             module=record.module,
             function=record.funcName,
             line=record.lineno,
-            thread_id=record.thread,
+            thread_id=record.thread or 0,
             extra=getattr(record, 'ctx', {}) or {}
         )
         try:
@@ -84,6 +84,7 @@ class LogManager:
 
     _instance: LogManager | None = None
     _lock = threading.Lock()
+    _initialized: bool = False
 
     def __new__(cls):
         if cls._instance is None:

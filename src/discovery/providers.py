@@ -23,7 +23,10 @@ import shutil
 import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from ..clipboard.manager import ClipboardManager
 
 from ..core.types import (
     ActionStatus,
@@ -133,11 +136,12 @@ class ClipboardProvider(DestinationProvider):
 class ApplicationProvider(DestinationProvider):
     """Provider for application destinations (open windows)."""
 
-    def __init__(self, platform_adapter, config: dict[str, Any], clipboard_manager=None):
+    def __init__(self, platform_adapter, config: dict[str, Any], clipboard_manager=None,
+                 known_image_apps=None):
         self._adapter = platform_adapter
         self._config = config
         self._shared_clipboard = clipboard_manager
-        self._private_clipboard = None
+        self._private_clipboard: ClipboardManager | None = None
         discovery = config.get('discovery', {}) or {}
         self._excluded_apps = [str(a).lower() for a in discovery.get('excluded_apps', [])]
         self._excluded_windows = [str(w).lower() for w in discovery.get('excluded_windows', [])]
@@ -145,6 +149,8 @@ class ApplicationProvider(DestinationProvider):
         self._min_confidence = float(discovery.get('min_confidence', 0.0))
         safety = config.get('safety', {}) or {}
         self._protected = [str(p).lower() for p in safety.get('protected_processes', [])]
+        # Advisory set of known image-capable app names/executables.
+        self._known_image_apps = {str(a).lower() for a in (known_image_apps or set()) if a}
 
     async def _get_clipboard(self):
         if self._shared_clipboard is not None:
@@ -174,12 +180,24 @@ class ApplicationProvider(DestinationProvider):
         return any(p and p in title for p in self._excluded_windows)
 
     def _confidence_boost(self, window: dict[str, Any]) -> float:
-        """Boost confidence for user-preferred applications."""
+        """Boost confidence for user-preferred and known image-capable applications.
+
+        User-configured preferred apps get the largest boost; windows whose
+        class matches a discovered image-capable application get a smaller
+        one. Purely advisory - it only influences selection order.
+        """
         class_name = str(window.get('class', '')).lower()
         title = str(window.get('title', '')).lower()
+
         for app in self._preferred_apps:
             if app and (app in class_name or app in title):
                 return 0.2
+
+        if self._known_image_apps:
+            for app in self._known_image_apps:
+                if len(app) >= 3 and app in class_name:
+                    return 0.15
+
         return 0.0
 
     async def discover(self) -> list[Destination]:
@@ -411,7 +429,7 @@ class BrowserProvider(DestinationProvider):
         self._config = config
         self._adapter = platform_adapter
         self._shared_clipboard = clipboard_manager
-        self._private_clipboard = None
+        self._private_clipboard: ClipboardManager | None = None
 
     async def _get_clipboard(self):
         if self._shared_clipboard is not None:
@@ -428,7 +446,7 @@ class BrowserProvider(DestinationProvider):
 
     async def discover(self) -> list[Destination]:
         """Discover browser destinations."""
-        destinations = []
+        destinations: list[Destination] = []
 
         if not self._browser.is_initialized:
             return destinations
@@ -1054,7 +1072,7 @@ class WallpaperProvider(DestinationProvider):
 
 
 def create_providers(platform_adapter, browser_manager, config: dict[str, Any],
-                     clipboard_manager=None) -> list[DestinationProvider]:
+                     clipboard_manager=None, known_image_apps=None) -> list[DestinationProvider]:
     """Create all destination providers based on config.
 
     Args:
@@ -1063,6 +1081,8 @@ def create_providers(platform_adapter, browser_manager, config: dict[str, Any],
         config: Full application config.
         clipboard_manager: Optional shared ClipboardManager to avoid
             spawning per-action monitors inside providers.
+        known_image_apps: Optional set of known image-capable app names
+            (advisory confidence boost for window targeting).
     """
     providers: list[DestinationProvider] = []
     destinations_config = config.get('destinations', {}) or {}
@@ -1071,7 +1091,8 @@ def create_providers(platform_adapter, browser_manager, config: dict[str, Any],
         providers.append(ClipboardProvider(clipboard_manager))
 
     if destinations_config.get('applications', True):
-        providers.append(ApplicationProvider(platform_adapter, config, clipboard_manager))
+        providers.append(ApplicationProvider(platform_adapter, config, clipboard_manager,
+                                             known_image_apps=known_image_apps))
 
     if destinations_config.get('browser', True) and browser_manager is not None and browser_manager.is_initialized:
         providers.append(BrowserProvider(browser_manager, config, platform_adapter, clipboard_manager))

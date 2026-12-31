@@ -90,6 +90,10 @@ class SchedulingEngine:
         self._pause_on_activity = config.get('scheduling', {}).get('pause_on_user_activity', True)
         self._idle_threshold = config.get('scheduling', {}).get('idle_threshold', 10)
         self._last_user_activity = time.time()
+        # Optional async callable returning user idle seconds (None = unknown).
+        self._idle_detector: Callable[[], Any] | None = None
+        self._idle_detector_missing_warned = False
+        self._idle_query_timeout = float(config.get('scheduling', {}).get('idle_query_timeout', 8.0))
 
         # Backoff when no destinations are available (bounded, never unbounded retry storms)
         self._no_destination_delay = 5.0
@@ -202,14 +206,21 @@ class SchedulingEngine:
                     logger.info(f"Reached max actions per session ({self._max_actions})")
                     break
 
-                # Check idle detection
-                if self._pause_on_activity and not self._is_idle():
-                    await asyncio.sleep(self._idle_wait())
-                    continue
+                # Check idle detection: prefer a real platform detector when
+                # available; fall back to the wall-clock heuristic otherwise.
+                if self._pause_on_activity:
+                    idle_seconds = await self._query_idle_seconds()
+                    if idle_seconds is not None:
+                        if idle_seconds < self._idle_threshold:
+                            await asyncio.sleep(min(self._idle_wait(), 2.0))
+                            continue
+                    elif not self._is_idle():
+                        await asyncio.sleep(self._idle_wait())
+                        continue
 
                 # Select destination and method
                 destination, method = await self._select_next_action()
-                if not destination:
+                if not destination or method is None:
                     consecutive_no_destination += 1
                     delay = min(
                         self._no_destination_delay * consecutive_no_destination,
@@ -282,9 +293,9 @@ class SchedulingEngine:
             # of waiting forever for a shutdown that will never be requested.
             self._state = SchedulerState.STOPPING
             reason = 'emergency_stop' if self._emergency_stop else 'max_actions'
-            for callback in list(self._session_end_callbacks):
+            for session_callback in list(self._session_end_callbacks):
                 try:
-                    callback(reason)
+                    session_callback(reason)
                 except Exception as e:
                     logger.debug(f"Session end callback error: {e}")
 
@@ -302,8 +313,30 @@ class SchedulingEngine:
             await asyncio.sleep(0.25)
 
     def _is_idle(self) -> bool:
-        """Check whether the user has been idle long enough."""
+        """Check whether the user has been idle long enough (wall-clock fallback)."""
         return (time.time() - self._last_user_activity) >= self._idle_threshold
+
+    def set_idle_detector(self, detector: Callable[[], Any]) -> None:
+        """Set an async callable returning user idle seconds (None = unknown)."""
+        self._idle_detector = detector
+
+    async def _query_idle_seconds(self) -> float | None:
+        """Query the platform idle detector, bounded and failure-tolerant."""
+        detector = self._idle_detector
+        if detector is None:
+            return None
+        try:
+            result = await asyncio.wait_for(detector(), timeout=self._idle_query_timeout)
+            if result is None and not self._idle_detector_missing_warned:
+                self._idle_detector_missing_warned = True
+                logger.debug("No user-idle detector available on this system; "
+                             "pause_on_user_activity falls back to the startup heuristic")
+            return result
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.debug(f"Idle detection failed: {e}")
+            return None
 
     def _idle_wait(self) -> float:
         """How long to wait before re-checking idle state (bounded poll)."""
@@ -420,7 +453,7 @@ class SchedulingEngine:
 
     def get_session_stats(self) -> dict[str, Any]:
         """Get session statistics."""
-        duration = 0
+        duration = 0.0
         if self._session_start:
             duration = (datetime.now() - self._session_start).total_seconds()
 

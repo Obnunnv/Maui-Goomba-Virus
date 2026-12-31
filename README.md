@@ -233,7 +233,7 @@ relentless-image-persistence/
 │   └── utils/          # Logging, cancellation-safe subprocess helper
 ├── config/
 │   └── default.yaml    # Default configuration
-└── tests/              # Unit and integration tests (267)
+└── tests/              # Unit and integration tests (287, all hermetic)
 ```
 
 ### Core Components
@@ -298,7 +298,7 @@ This program is designed with **absolute respect for user autonomy**:
 ### Running Tests
 
 ```bash
-pytest tests/ -v          # 267 tests
+pytest tests/ -v          # 287 tests
 ```
 
 Tests mock all desktop automation (subprocesses, CDP, clipboard tools); no
@@ -309,8 +309,8 @@ real desktops are documented in ARCHITECTURE.md under "Verification status".
 
 ```bash
 ruff check src/ tests/    # lint (clean)
-black src/ tests/         # format
-mypy src/                 # type check (advisory)
+mypy src/                 # type check (clean, 28 files)
+black src/ tests/         # format (optional)
 ```
 
 ### Adding New Destinations

@@ -227,11 +227,13 @@ class DestinationRegistry:
             ]
             if not active:
                 # Everything is cooling down: pick the one whose cooldown ends soonest.
-                active = sorted(
-                    candidates,
-                    key=lambda d: (self._stats[d.id].cooldown_until if self._stats.get(d.id) and self._stats[d.id].cooldown_until
-                                   else datetime.max),
-                )[:1]
+                def cooldown_key(d: Destination) -> datetime:
+                    stats = self._stats.get(d.id)
+                    if stats is not None and stats.cooldown_until is not None:
+                        return stats.cooldown_until
+                    return datetime.max
+
+                active = sorted(candidates, key=cooldown_key)[:1]
 
             if prefer_reliable:
                 # Score destinations based on reliability and recency
@@ -304,14 +306,16 @@ class DestinationRegistry:
         """Save registry to cache file."""
         with self._lock:
             try:
-                data = {
-                    'destinations': {},
-                    'stats': {},
+                destinations_out: dict[str, Any] = {}
+                stats_out: dict[str, Any] = {}
+                data: dict[str, Any] = {
+                    'destinations': destinations_out,
+                    'stats': stats_out,
                     'saved_at': datetime.now().isoformat()
                 }
 
                 for dest_id, dest in self._destinations.items():
-                    data['destinations'][dest_id] = {
+                    destinations_out[dest_id] = {
                         'id': dest.id,
                         'name': dest.name,
                         'type': dest.type.value,
@@ -328,7 +332,7 @@ class DestinationRegistry:
                     }
 
                 for stats_id, stats in self._stats.items():
-                    data['stats'][stats_id] = {
+                    stats_out[stats_id] = {
                         'destination_id': stats.destination_id,
                         'total_attempts': stats.total_attempts,
                         'successful_attempts': stats.successful_attempts,

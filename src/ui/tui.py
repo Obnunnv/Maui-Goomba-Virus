@@ -555,6 +555,8 @@ class TUI:
 
     def _handle_input(self) -> None:
         """Handle keyboard input."""
+        if self._stdscr is None:
+            return
         try:
             key = self._stdscr.getch()
         except Exception:
@@ -646,16 +648,14 @@ class TUI:
         engine_state = self._engine.get_state()
         try:
             if engine_state.emergency_stopped:
-                self._host.submit_nowait(lambda: self._reset_emergency())
+                # Synchronous flag reset; safe from the UI thread.
+                self._engine.reset_emergency_stop()
                 self._set_message("Emergency stop reset")
                 return
             self._host.submit(lambda: self._engine.discover())
             self._set_message("Discovery refreshed")
         except Exception as e:
             self._set_message(f"Refresh error: {e}")
-
-    def _reset_emergency(self) -> None:
-        self._engine.reset_emergency_stop()
 
     def _toggle_dry_run(self) -> None:
         try:
@@ -677,7 +677,8 @@ class TUI:
         if not dest_id:
             return
         try:
-            ok = self._host.submit(lambda: self._engine.exclude_destination(dest_id, "excluded from TUI"))
+            # Registry operations are lock-protected and loop-free; call directly.
+            ok = self._engine.exclude_destination(dest_id, "excluded from TUI")
             self._set_message(f"Excluded {dest_id}" if ok else f"Could not exclude {dest_id}")
         except Exception as e:
             self._set_message(f"Error: {e}")
@@ -687,7 +688,7 @@ class TUI:
         if not dest_id:
             return
         try:
-            ok = self._host.submit(lambda: self._engine.enable_destination(dest_id))
+            ok = self._engine.enable_destination(dest_id)
             self._set_message(f"Enabled {dest_id}" if ok else f"Could not enable {dest_id}")
         except Exception as e:
             self._set_message(f"Error: {e}")
@@ -749,9 +750,10 @@ async def run_tui_app(config_path: Path | None, overrides: dict,
 
 async def _shutdown(host: EngineHost) -> None:
     """Stop and clean up the engine, then stop the loop thread."""
+    engine = host.engine
     try:
-        if host.engine is not None:
-            host.submit(lambda: host.engine.cleanup(), timeout=15)
+        if engine is not None:
+            host.submit(lambda: engine.cleanup(), timeout=15)
     except Exception as e:
         logger.debug(f"TUI shutdown error: {e}")
     finally:

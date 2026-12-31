@@ -31,7 +31,7 @@ PLATFORM_CONFIG_KEYS = {
 }
 
 
-def _filter_dataclass(cls: type[T], data: dict[str, Any]) -> dict[str, Any]:
+def _filter_dataclass(cls: type, data: dict[str, Any]) -> dict[str, Any]:
     """Keep only keys that are actual fields of the dataclass.
 
     Unknown keys in user YAML would otherwise raise TypeError; dropping them

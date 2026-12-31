@@ -55,7 +55,7 @@ relentless-image-persistence/
 │       └── subprocess.py     # Cancellation-safe command execution
 ├── config/
 │   └── default.yaml          # Default configuration
-├── tests/                    # Unit and integration tests (267)
+├── tests/                    # Unit and integration tests (287)
 ├── pyproject.toml            # Package configuration
 └── README.md                 # User documentation
 ```
@@ -235,7 +235,7 @@ The system is designed with absolute respect for user autonomy:
 
 ## Testing
 
-267 tests across 11 files, all hermetic (mocked subprocess/CDP/clipboard):
+287 tests across 11 files, all hermetic (mocked subprocess/CDP/clipboard):
 
 - `test_core.py`, `test_config.py`, `test_image.py`, `test_registry.py`,
   `test_scheduling.py` — original baseline (48)
@@ -251,11 +251,35 @@ The system is designed with absolute respect for user autonomy:
   stop, action timeout, retry/fallback, cooldowns, pruning, session-end
 - `test_adapters.py` — key parsing, window parsing, SendKeys/AppleScript
   escaping, cancellation kills children
-- `test_config_advanced.py`, `test_logging.py`, `test_cli.py`, `test_tui.py`
+- `test_config_advanced.py`, `test_logging.py`, `test_cli.py`, `test_tui.py`,
+  `test_idle_and_boost.py` (idle detection parsing, scheduler idle integration,
+  known-app confidence boost)
 
 Run: `python -m pytest tests/ -v`
 
-Lint: `python -m ruff check src/ tests/` (clean).
+Quality gates (all clean):
+- Lint: `python -m ruff check src/ tests/`
+- Types: `python -m mypy src/` (advisory baseline: `check_untyped_defs` on,
+  strict annotation modes off — the desktop-API boundary is dynamically typed
+  by nature; widening is tracked as future work)
+
+### Idle detection
+
+`pause_on_user_activity` is backed by a real platform idle detector
+(`utils/idle.py`): `xprintidle` on Linux, `IOHIDSystem.HIDIdleTime` via
+ioreg on macOS, `GetLastInputInfo` via PowerShell on Windows. When no
+detector is available the scheduler falls back to a wall-clock heuristic
+(idle after `idle_threshold` from startup) and logs once. The detector query
+is timeout-bounded (`scheduling.idle_query_timeout`, default 8s) and failures
+never wedge the loop.
+
+### Known-app confidence boost
+
+At startup the engine runs the platform application discovery
+(`create_application_discovery`) to build an advisory set of image-capable
+app names/executables. `ApplicationProvider` uses it to slightly boost the
+selection confidence of matching open windows. Nothing is ever launched from
+this set; discovery is timeout-bounded and failure-tolerant.
 
 ### Verification status (honesty ledger)
 

@@ -158,13 +158,14 @@ class ImageManager:
             return None
 
         cache_key = self._source_image.checksum
-        if cache_key in self._image_cache:
+        if cache_key is not None and cache_key in self._image_cache:
             return self._image_cache[cache_key]
 
         try:
             with open(self._source_image.path, 'rb') as f:
                 data = f.read()
-            self._image_cache[cache_key] = data
+            if cache_key is not None:
+                self._image_cache[cache_key] = data
             return data
         except Exception as e:
             logger.error(f"Failed to read image data: {e}")
@@ -190,14 +191,14 @@ class ImageManager:
                     # JPEG has no alpha channel: composite onto white for any
                     # mode that can carry transparency (RGBA, LA, P with
                     # transparency info, etc.).
-                    needs_conversion = img.mode not in ('RGB', 'L')
-                    if needs_conversion:
+                    jpeg_source: Any = img
+                    if img.mode not in ('RGB', 'L'):
                         rgba = img.convert('RGBA')
                         background = Image.new('RGB', rgba.size, (255, 255, 255))
                         background.paste(rgba, mask=rgba.split()[-1])
-                        img = background
+                        jpeg_source = background
                     output = io.BytesIO()
-                    img.save(output, format='JPEG', quality=95)
+                    jpeg_source.save(output, format='JPEG', quality=95)
                     data = output.getvalue()
                 else:
                     # Return original

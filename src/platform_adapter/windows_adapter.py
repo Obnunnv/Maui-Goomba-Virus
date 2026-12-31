@@ -1,0 +1,433 @@
+"""
+Windows platform adapter for Relentless Image Persistence Automation.
+"""
+from __future__ import annotations
+import asyncio
+import subprocess
+import shutil
+import os
+import json
+from pathlib import Path
+from typing import Optional, List, Dict, Any
+
+from ..core.types import (
+    Platform, PlatformAdapter, Destination, InteractionMethod,
+    ApplicationCapability, AutomationAction, ActionStatus, ImageInfo
+)
+from ..utils.logging import get_logger
+from ..clipboard.manager import ClipboardManager
+
+
+logger = get_logger(__name__)
+
+
+class WindowsAdapter(PlatformAdapter):
+    """Windows platform adapter using PowerShell and UI Automation."""
+    
+    def __init__(self, config: Dict[str, Any]):
+        self.config = config
+        self._platform_config = config.get('platform', {}).get('windows', {})
+        self._clipboard: Optional[ClipboardManager] = None
+        self._initialized = False
+    
+    @property
+    def platform(self) -> Platform:
+        return Platform.WINDOWS
+    
+    async def initialize(self) -> bool:
+        """Initialize Windows adapter."""
+        # Check for PowerShell
+        if not shutil.which('powershell') and not shutil.which('pwsh'):
+            logger.error("PowerShell not found")
+            return False
+        
+        # Initialize clipboard
+        self._clipboard = ClipboardManager(self.config.get('clipboard', {}))
+        await self._clipboard.initialize()
+        
+        self._initialized = True
+        logger.info("Windows adapter initialized")
+        return True
+    
+    async def cleanup(self) -> None:
+        """Cleanup resources."""
+        if self._clipboard:
+            await self._clipboard.cleanup()
+        self._initialized = False
+    
+    async def get_clipboard_image(self) -> Optional[bytes]:
+        """Get image from clipboard."""
+        if self._clipboard:
+            return await self._clipboard.get_image()
+        return None
+    
+    async def set_clipboard_image(self, image_data: bytes, mime_type: str) -> bool:
+        """Set image to clipboard."""
+        if self._clipboard:
+            from ..core.types import ImageInfo
+            import hashlib
+            import base64
+            checksum = hashlib.sha256(image_data).hexdigest()
+            data_url = f"data:{mime_type};base64,{base64.b64encode(image_data).decode()}"
+            img = ImageInfo(
+                path=Path("clipboard"),
+                format=mime_type.split('/')[-1],
+                size_bytes=len(image_data),
+                width=0,
+                height=0,
+                mime_type=mime_type,
+                data_url=data_url,
+                checksum=checksum
+            )
+            return await self._clipboard.set_image(img)
+        return False
+    
+    async def paste(self, target_window: Optional[str] = None) -> bool:
+        """Simulate paste operation (Ctrl+V)."""
+        try:
+            ps_script = '''
+            Add-Type -AssemblyName System.Windows.Forms
+            [System.Windows.Forms.SendKeys]::SendWait("^v")
+            '''
+            proc = await asyncio.create_subprocess_exec(
+                'powershell', '-NoProfile', '-Command', ps_script,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL
+            )
+            await proc.communicate()
+            return proc.returncode == 0
+        except Exception as e:
+            logger.error(f"Paste failed: {e}")
+            return False
+    
+    async def get_active_window(self) -> Optional[Dict[str, Any]]:
+        """Get active window info."""
+        ps_script = '''
+        Add-Type @"
+        using System;
+        using System.Runtime.InteropServices;
+        public class Win32 {
+            [DllImport("user32.dll")]
+            public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")]
+            public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);
+            [DllImport("user32.dll")]
+            public static extern int GetWindowTextLength(IntPtr hWnd);
+            [DllImport("user32.dll", SetLastError = true)]
+            public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+        }
+"@
+        $hWnd = [Win32]::GetForegroundWindow()
+        $length = [Win32]::GetWindowTextLength($hWnd)
+        $sb = New-Object System.Text.StringBuilder($length + 1)
+        [Win32]::GetWindowText($hWnd, $sb, $sb.Capacity) | Out-Null
+        $title = $sb.ToString()
+        $pid = 0
+        [Win32]::GetWindowThreadProcessId($hWnd, [ref]$pid) | Out-Null
+        Write-Output "$title|$hWnd|$pid"
+        '''
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                'powershell', '-NoProfile', '-Command', ps_script,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL
+            )
+            stdout, _ = await proc.communicate()
+            if proc.returncode == 0:
+                parts = stdout.decode().strip().split('|')
+                if len(parts) >= 3:
+                    return {
+                        'id': parts[1],
+                        'title': parts[0],
+                        'pid': int(parts[2]) if parts[2].isdigit() else None,
+                    }
+        except Exception as e:
+            logger.debug(f"Get active window failed: {e}")
+        return None
+    
+    async def list_windows(self) -> List[Dict[str, Any]]:
+        """List all visible windows."""
+        ps_script = '''
+        Add-Type @"
+        using System;
+        using System.Collections.Generic;
+        using System.Runtime.InteropServices;
+        public class Win32 {
+            [DllImport("user32.dll")]
+            public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+            [DllImport("user32.dll")]
+            public static extern bool IsWindowVisible(IntPtr hWnd);
+            [DllImport("user32.dll")]
+            public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);
+            [DllImport("user32.dll")]
+            public static extern int GetWindowTextLength(IntPtr hWnd);
+            [DllImport("user32.dll", SetLastError = true)]
+            public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+        }
+"@
+        $windows = @()
+        $callback = {
+            param($hWnd, $lParam)
+            if ([Win32]::IsWindowVisible($hWnd)) {
+                $length = [Win32]::GetWindowTextLength($hWnd)
+                if ($length -gt 0) {
+                    $sb = New-Object System.Text.StringBuilder($length + 1)
+                    [Win32]::GetWindowText($hWnd, $sb, $sb.Capacity) | Out-Null
+                    $title = $sb.ToString()
+                    $pid = 0
+                    [Win32]::GetWindowThreadProcessId($hWnd, [ref]$pid) | Out-Null
+                    $windows += @{$hWnd = $title; "pid" = $pid}
+                }
+            }
+            return $true
+        }
+        [Win32]::EnumWindows($callback, [IntPtr]::Zero)
+        $windows | ConvertTo-Json -Compress
+        '''
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                'powershell', '-NoProfile', '-Command', ps_script,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL
+            )
+            stdout, _ = await proc.communicate()
+            if proc.returncode == 0:
+                return json.loads(stdout.decode())
+        except Exception as e:
+            logger.debug(f"List windows failed: {e}")
+        return []
+    
+    async def focus_window(self, window_id: str) -> bool:
+        """Focus a specific window."""
+        ps_script = f'''
+        Add-Type @"
+        using System;
+        using System.Runtime.InteropServices;
+        public class Win32 {{
+            [DllImport("user32.dll")]
+            public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [DllImport("user32.dll")]
+            public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        }}
+"@
+        $hWnd = [IntPtr]::new({window_id})
+        [Win32]::ShowWindow($hWnd, 5)  # SW_SHOW
+        [Win32]::SetForegroundWindow($hWnd)
+        '''
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                'powershell', '-NoProfile', '-Command', ps_script,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL
+            )
+            await proc.communicate()
+            return proc.returncode == 0
+        except Exception as e:
+            logger.debug(f"Focus window failed: {e}")
+            return False
+    
+    async def send_keys(self, keys: str, target_window: Optional[str] = None) -> bool:
+        """Send keystrokes to a window."""
+        if target_window:
+            await self.focus_window(target_window)
+            await asyncio.sleep(0.05)
+        
+        # Convert to SendKeys format
+        sendkeys = self._convert_to_sendkeys(keys)
+        
+        ps_script = f'''
+        Add-Type -AssemblyName System.Windows.Forms
+        [System.Windows.Forms.SendKeys]::SendWait("{sendkeys}")
+        '''
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                'powershell', '-NoProfile', '-Command', ps_script,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL
+            )
+            await proc.communicate()
+            return proc.returncode == 0
+        except Exception as e:
+            logger.error(f"Send keys failed: {e}")
+            return False
+    
+    def _convert_to_sendkeys(self, keys: str) -> str:
+        """Convert key notation to SendKeys format."""
+        key_map = {
+            'ctrl': '^',
+            'alt': '%',
+            'shift': '+',
+            'win': '^',  # Windows key not directly supported
+            'return': '{ENTER}',
+            'enter': '{ENTER}',
+            'tab': '{TAB}',
+            'space': ' ',
+            'escape': '{ESC}',
+            'esc': '{ESC}',
+            'up': '{UP}',
+            'down': '{DOWN}',
+            'left': '{LEFT}',
+            'right': '{RIGHT}',
+            'f1': '{{F1}}', 'f2': '{{F2}}', 'f3': '{{F3}}', 'f4': '{{F4}}',
+            'f5': '{{F5}}', 'f6': '{{F6}}', 'f7': '{{F7}}', 'f8': '{{F8}}',
+            'f9': '{{F9}}', 'f10': '{{F10}}', 'f11': '{{F11}}', 'f12': '{{F12}}',
+        }
+        
+        parts = keys.lower().split('+')
+        result = ''
+        for part in parts[:-1]:
+            if part in key_map:
+                result += key_map[part]
+        
+        last = parts[-1]
+        if last in key_map:
+            result += key_map[last]
+        else:
+            result += last
+        
+        return result
+    
+    async def drag_drop_file(self, file_path: Path, target_window: str) -> bool:
+        """Drag and drop a file to a window (simulated via open dialog)."""
+        return await self.send_keys('ctrl+o', target_window)
+    
+    async def take_screenshot(self, region: Optional[tuple] = None) -> Optional[bytes]:
+        """Take a screenshot."""
+        ps_script = '''
+        Add-Type -AssemblyName System.Drawing
+        Add-Type -AssemblyName System.Windows.Forms
+        $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $bitmap = New-Object System.Drawing.Bitmap($screen.Width, $screen.Height)
+        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+        $graphics.CopyFromScreen(0, 0, 0, 0, $bitmap.Size)
+        $stream = New-Object System.IO.MemoryStream
+        $bitmap.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+        [Convert]::ToBase64String($stream.ToArray())
+        '''
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                'powershell', '-NoProfile', '-Command', ps_script,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL
+            )
+            stdout, _ = await proc.communicate()
+            if proc.returncode == 0:
+                import base64
+                return base64.b64decode(stdout.decode().strip())
+        except Exception as e:
+            logger.debug(f"Screenshot failed: {e}")
+        return None
+    
+    async def show_notification(self, title: str, message: str, image_path: Optional[Path] = None) -> bool:
+        """Show desktop notification."""
+        ps_script = f'''
+        [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+        $template = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
+        $textNodes = $template.GetElementsByTagName("text")
+        $textNodes.Item(0).AppendChild($template.CreateTextNode("{title}")) | Out-Null
+        $textNodes.Item(1).AppendChild($template.CreateTextNode("{message}")) | Out-Null
+        $toast = New-Object Windows.UI.Notifications.ToastNotification($template)
+        [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("RelentlessImagePersistence").Show($toast)
+        '''
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                'powershell', '-NoProfile', '-Command', ps_script,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL
+            )
+            await proc.communicate()
+            return proc.returncode == 0
+        except Exception as e:
+            logger.debug(f"Notification failed: {e}")
+        return False
+
+
+class WindowsApplicationDiscovery:
+    """Discover image-capable applications on Windows."""
+    
+    def __init__(self, config: Dict[str, Any]):
+        self.config = config
+    
+    async def discover(self) -> List[Dict[str, Any]]:
+        """Discover installed applications."""
+        apps = []
+        
+        # Query registry for installed apps
+        ps_script = '''
+        Get-ItemProperty HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* |
+        Select-Object DisplayName, DisplayVersion, InstallLocation, ExecutablePath |
+        Where-Object { $_.DisplayName -and $_.ExecutablePath } |
+        ConvertTo-Json -Compress
+        '''
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                'powershell', '-NoProfile', '-Command', ps_script,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL
+            )
+            stdout, _ = await proc.communicate()
+            if proc.returncode == 0:
+                installed = json.loads(stdout.decode())
+                for app in installed:
+                    if app.get('ExecutablePath'):
+                        apps.append({
+                            'name': app['DisplayName'],
+                            'executable': Path(app['ExecutablePath']).name,
+                            'path': Path(app['ExecutablePath']),
+                            'version': app.get('DisplayVersion'),
+                            'categories': [],
+                            'mime_types': [],
+                        })
+        except Exception as e:
+            logger.debug(f"Registry discovery failed: {e}")
+        
+        # Add known image applications
+        known_apps = {
+            'mspaint.exe': 'Paint',
+            'notepad.exe': 'Notepad',
+            'write.exe': 'WordPad',
+            'firefox.exe': 'Firefox',
+            'chrome.exe': 'Chrome',
+            'msedge.exe': 'Edge',
+            'code.exe': 'VS Code',
+            'devenv.exe': 'Visual Studio',
+            'winword.exe': 'Word',
+            'powerpnt.exe': 'PowerPoint',
+            'excel.exe': 'Excel',
+            'outlook.exe': 'Outlook',
+            'teams.exe': 'Teams',
+            'slack.exe': 'Slack',
+            'discord.exe': 'Discord',
+            'telegram.exe': 'Telegram',
+            'obsidian.exe': 'Obsidian',
+            'gimp-2.10.exe': 'GIMP',
+            'krita.exe': 'Krita',
+            'inkscape.exe': 'Inkscape',
+            'blender.exe': 'Blender',
+        }
+        
+        program_files = [Path(os.environ.get('ProgramFiles', 'C:\\Program Files')),
+                        Path(os.environ.get('ProgramFiles(x86)', 'C:\\Program Files (x86)'))]
+        
+        for pf in program_files:
+            for exe_name, display_name in known_apps.items():
+                for exe_path in pf.rglob(exe_name):
+                    if exe_path.is_file():
+                        apps.append({
+                            'name': display_name,
+                            'executable': exe_name,
+                            'path': exe_path,
+                            'categories': [],
+                            'mime_types': [],
+                        })
+                        break
+        
+        return apps
+
+
+async def create_windows_adapter(config: Dict[str, Any]) -> WindowsAdapter:
+    """Factory function to create Windows adapter."""
+    adapter = WindowsAdapter(config)
+    await adapter.initialize()
+    return adapter

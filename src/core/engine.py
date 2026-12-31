@@ -165,8 +165,10 @@ class RelentlessEngine:
             self._browser_manager = await create_browser_manager(self._config)
 
             # Build the known-image-app set (advisory confidence boost only;
-            # nothing is ever launched from it).
-            self._known_image_apps = await self._discover_known_image_apps()
+            # nothing is ever launched from it). Skipped when application
+            # targeting is disabled - the set would be unused.
+            if (self._config.get('destinations', {}) or {}).get('applications', True):
+                self._known_image_apps = await self._discover_known_image_apps()
 
             # Create providers (share the clipboard manager)
             self._providers = create_providers(

@@ -413,6 +413,41 @@ class TestWallpaperProvider:
         assert InteractionMethod.SET_WALLPAPER in dests[0].preferred_methods
 
     @pytest.mark.asyncio
+    async def test_xfce_uses_xfconf_not_gsettings(self, adapter):
+        """Regression: XFCE does not read the GNOME background schema."""
+        provider = WallpaperProvider(adapter, {})
+        with patch('src.discovery.providers.get_current_platform', return_value=Platform.LINUX), \
+             patch('src.discovery.providers.shutil.which',
+                   side_effect=lambda t: f'/bin/{t}' if t in ('gsettings', 'xfconf-query') else None), \
+             patch.dict('os.environ', {'XDG_CURRENT_DESKTOP': 'XFCE'}, clear=False):
+            assert provider.detect_backend() == 'xfconf'
+
+    @pytest.mark.asyncio
+    async def test_xfce_without_xfconf_falls_back(self, adapter):
+        provider = WallpaperProvider(adapter, {})
+        with patch('src.discovery.providers.get_current_platform', return_value=Platform.LINUX), \
+             patch('src.discovery.providers.shutil.which',
+                   side_effect=lambda t: f'/bin/{t}' if t in ('gsettings', 'feh') else None), \
+             patch.dict('os.environ', {'XDG_CURRENT_DESKTOP': 'XFCE'}, clear=False):
+            assert provider.detect_backend() == 'feh'
+
+    @pytest.mark.asyncio
+    async def test_gsettings_value_not_quoted(self, adapter, tmp_path, image):
+        """Regression: the URI was passed with literal quotes, corrupting the value."""
+        provider = WallpaperProvider(adapter, {'wallpaper': {'path': str(tmp_path)}})
+        with patch('src.discovery.providers.get_current_platform', return_value=Platform.LINUX), \
+             patch('src.discovery.providers.run_cmd', new_callable=AsyncMock,
+                   return_value=(0, b'', b'')) as mock_run:
+            ok = await provider._set_wallpaper_linux('gsettings', tmp_path / 'wallpaper.png')
+        assert ok is True
+        for call in mock_run.call_args_list:
+            args = call.args[0]
+            if 'set' in args:
+                value = args[-1]
+                assert not value.startswith("'"), f"value must not be quoted: {value}"
+                assert value.startswith('file://')
+
+    @pytest.mark.asyncio
     async def test_linux_feh_fallback(self, adapter):
         provider = WallpaperProvider(adapter, {})
         with patch('src.discovery.providers.get_current_platform', return_value=Platform.LINUX), \

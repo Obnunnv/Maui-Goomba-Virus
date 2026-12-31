@@ -909,11 +909,15 @@ class WallpaperProvider(DestinationProvider):
         platform_name = get_current_platform()
 
         if platform_name == Platform.LINUX:
-            if shutil.which('gsettings') and shutil.which('gdbus'):
-                # Only GNOME-based sessions honour gsettings picture-uri.
-                de = os.environ.get('XDG_CURRENT_DESKTOP', '').lower()
-                if not de or 'gnome' in de or 'unity' in de or 'xfce' in de or 'cinnamon' in de or 'mate' in de:
-                    self._backend = 'gsettings'
+            # DE detection: only GNOME/Unity actually read the
+            # org.gnome.desktop.background schema. XFCE uses xfconf, and
+            # everything else falls back to a root-window tool (feh etc.).
+            de = os.environ.get('XDG_CURRENT_DESKTOP', '').lower()
+            if shutil.which('gsettings') and ('gnome' in de or 'unity' in de
+                                              or (not de and shutil.which('gdbus'))):
+                self._backend = 'gsettings'
+            elif 'xfce' in de and shutil.which('xfconf-query'):
+                self._backend = 'xfconf'
             if self._backend is None:
                 for tool in ('feh', 'pcmanfm', 'nitrogen'):
                     if shutil.which(tool):
@@ -1018,11 +1022,25 @@ class WallpaperProvider(DestinationProvider):
         if backend == 'gsettings':
             # GNOME >= 42 uses picture-uri-dark as well; set both, ignore failures.
             for key in ('picture-uri', 'picture-uri-dark'):
-                await run_cmd(['gsettings', 'set', 'org.gnome.desktop.background', key, f"'{uri}'"])
+                await run_cmd(['gsettings', 'set', 'org.gnome.desktop.background', key, uri])
             returncode, _, _ = await run_cmd(
                 ['gsettings', 'get', 'org.gnome.desktop.background', 'picture-uri']
             )
             return returncode == 0
+        if backend == 'xfconf':
+            # XFCE: set last-image on the first few monitor descriptors.
+            set_any = False
+            for monitor in range(3):
+                prop = f'/desktop-monitors{monitor}/workspace0/last-image'
+                returncode, _, _ = await run_cmd([
+                    'xfconf-query', '-c', 'xfce4-desktop', '-p', prop,
+                    '-s', uri, '-n', '-t', 'string',
+                ])
+                if returncode == 0:
+                    set_any = True
+            if set_any:
+                await run_cmd(['xfdesktop', '--reload'])
+            return set_any
         if backend == 'feh':
             returncode, _, _ = await run_cmd(['feh', '--bg-scale', str(path)])
             return returncode == 0

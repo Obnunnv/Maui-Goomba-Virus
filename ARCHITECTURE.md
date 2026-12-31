@@ -289,10 +289,14 @@ this set; discovery is timeout-bounded and failure-tolerant.
 | Linux adapters (command construction/parsing) | Tested with mocked tools |
 | Linux end-to-end (discovery → FS writes → dedupe → retention) | **Verified live** on this Linux host |
 | CLI (list/discover/dry-run/real runs, exit codes) | **Verified live** on this Linux host |
+| Notifications (notify-send) | **Verified live**: action executed, temp file cleaned up |
+| Clipboard hang handling (wl-copy without compositor) | **Verified live**: 10s cap, process killed, honest FAILED action, no retry storm |
+| TUI (render → run → auto-stop → quit) | **Verified live** in a pty: screen rendered, engine ran on its loop thread, clean exit code 0 |
 | macOS adapter logic | Parsing/escaping unit-tested; **not run on macOS** |
 | Windows adapter logic | Parsing/escaping unit-tested; **not run on Windows** |
 | CDP browser flows | Protocol logic unit-tested with mocks; **not run against a live browser** |
-| Wallpaper backends | Command construction unit-tested; gsettings path exercised live (headless GNOME host) |
+| Wallpaper (GNOME gsettings) | **Verified live**: backend detected, action executed, `picture-uri` actually changed to a valid unquoted `file://` URI and restored afterwards |
+| Wallpaper (feh/pcmanfm/nitrogen/xfconf/macOS/Windows) | Command construction unit-tested; not run against those backends |
 
 Anything marked "not run on X" must be treated as best-effort until verified
 on a real device of that OS.

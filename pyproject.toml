@@ -51,9 +51,6 @@ browser = [
 selenium = [
     "selenium>=4.15",
 ]
-textual = [
-    "textual>=0.44",
-]
 
 [project.scripts]
 relentless = "src.ui.cli:cli_entry"

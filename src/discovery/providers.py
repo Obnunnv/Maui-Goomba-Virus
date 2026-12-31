@@ -402,7 +402,14 @@ class ApplicationProvider(DestinationProvider):
             opener = getattr(self._adapter, 'open_file', None)
             if opener is None:
                 return False
-            return await opener(temp_path)
+
+            # Optional user-preferred viewer (image.preferred_viewer).
+            preferred = str((self._config.get('image', {}) or {}).get('preferred_viewer', '') or '')
+            try:
+                return await opener(temp_path, preferred)
+            except TypeError:
+                # Adapter with the older single-argument signature.
+                return await opener(temp_path)
         except OSError as e:
             logger.debug(f"Persist and open failed: {e}")
             return False

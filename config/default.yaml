@@ -35,6 +35,9 @@ image:
   copy_on_startup: true
   # Verify clipboard operations
   verify_clipboard: true
+  # Application used to display images opened via file_write
+  # (e.g. "gimp", "Preview"). Empty = system default application.
+  preferred_viewer: ""
 
 # Destination Categories (enable/disable entire categories)
 destinations:
@@ -105,11 +108,13 @@ scheduling:
   randomize: true
   # Jitter factor (0.0-1.0) applied to delays
   jitter: 0.3
-  # Pause when user is active (idle detection)
+  # Pause when user is active (real idle detection where available:
+  # xprintidle on Linux, IOHIDSystem on macOS, GetLastInputInfo on Windows)
   pause_on_user_activity: true
   # Idle threshold in seconds
   idle_threshold: 10
-  # Maximum concurrent destinations
+  # Maximum concurrent destinations (reserved: actions run sequentially by
+  # design to avoid focus contention on the desktop)
   max_concurrent: 3
   # Per-action timeout in seconds (a hung provider is cancelled, never waited on)
   action_timeout: 60
@@ -140,7 +145,7 @@ wallpaper:
 
 # UI Settings
 ui:
-  # Interface type: tui, gui, cli
+  # Informational only: the TUI is started explicitly with --tui
   type: "tui"
   # Show notifications
   show_notifications: true
@@ -188,9 +193,9 @@ safety:
     - "kernel"
     - "Xorg"
     - "wayland"
-  # Maximum memory usage (MB)
+  # Maximum memory usage (MB) (reserved: enforced externally, not yet in-app)
   max_memory_mb: 500
-  # Maximum CPU usage (percentage)
+  # Maximum CPU usage (percentage) (reserved: not yet enforced in-app)
   max_cpu_percent: 10
   # Emergency stop key combination
   emergency_stop: "ctrl+shift+esc"

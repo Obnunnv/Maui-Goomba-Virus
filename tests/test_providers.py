@@ -222,7 +222,50 @@ class TestApplicationProvider:
             action = await provider.execute(dest, image, InteractionMethod.FILE_WRITE)
 
         assert action.status == ActionStatus.SUCCESS
+        adapter.open_file.assert_awaited_once_with(
+            adapter.open_file.call_args.args[0], ''
+        )
+
+    @pytest.mark.asyncio
+    async def test_file_write_uses_preferred_viewer(self, adapter, image):
+        adapter.list_windows = AsyncMock(return_value=[make_window(wid='0x9')])
+        provider = ApplicationProvider(adapter, {'image': {'preferred_viewer': 'gimp'}})
+
+        dest = Destination(
+            id='app_0x9',
+            name='Win',
+            type=DestinationType.APPLICATION,
+            window_id='0x9',
+            preferred_methods=[InteractionMethod.FILE_WRITE],
+        )
+        with patch('src.discovery.providers.asyncio.sleep', new_callable=AsyncMock):
+            action = await provider.execute(dest, image, InteractionMethod.FILE_WRITE)
+
+        assert action.status == ActionStatus.SUCCESS
         adapter.open_file.assert_awaited_once()
+        assert adapter.open_file.call_args.args[1] == 'gimp'
+
+    @pytest.mark.asyncio
+    async def test_file_write_legacy_adapter_signature(self, adapter, image):
+        """Adapters whose open_file takes only a path must still work."""
+        async def legacy_open(path):  # single-argument async signature
+            return True
+
+        adapter.open_file = legacy_open
+        adapter.list_windows = AsyncMock(return_value=[make_window(wid='0xa')])
+        provider = ApplicationProvider(adapter, {})
+
+        dest = Destination(
+            id='app_0xa',
+            name='Win',
+            type=DestinationType.APPLICATION,
+            window_id='0xa',
+            preferred_methods=[InteractionMethod.FILE_WRITE],
+        )
+        with patch('src.discovery.providers.asyncio.sleep', new_callable=AsyncMock):
+            action = await provider.execute(dest, image, InteractionMethod.FILE_WRITE)
+
+        assert action.status == ActionStatus.SUCCESS
 
     @pytest.mark.asyncio
     async def test_destinations_marked_dynamic(self, adapter):

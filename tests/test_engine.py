@@ -8,6 +8,8 @@ before start), session-stat synchronization, and cleanup robustness.
 from __future__ import annotations
 
 import asyncio
+import os
+import signal
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -414,6 +416,95 @@ class TestCleanup:
     async def test_cleanup_without_initialize(self):
         eng = RelentlessEngine(Path('/nonexistent/config.yaml'), use_user_config=False)
         await eng.cleanup()  # must not raise
+
+
+class TestSignalShutdown:
+    """SIGINT/SIGTERM must shut the engine down (interrupted runs)."""
+
+    @pytest.fixture
+    async def running_engine(self, tmp_path, image_file):
+        config_path = make_config(tmp_path, image_file)
+        eng = RelentlessEngine(config_path, use_user_config=False)
+        with patch('src.core.engine.create_platform_adapter',
+                   new_callable=AsyncMock, return_value=mock_adapter()), \
+             patch('src.core.engine.create_browser_manager',
+                   new_callable=AsyncMock, return_value=MagicMock(is_initialized=False)), \
+             patch('src.core.engine.create_application_discovery',
+                   new_callable=AsyncMock, return_value=None), \
+             patch('src.core.engine.ClipboardManager') as mock_clip:
+            mock_clip.return_value.initialize = AsyncMock(return_value=True)
+            mock_clip.return_value.set_image = AsyncMock(return_value=True)
+            mock_clip.return_value.capabilities = MagicMock(supports_images=True)
+            assert await eng.initialize() is True
+        await eng.start()
+        return eng
+
+    @pytest.mark.asyncio
+    @pytest.mark.skipif(not hasattr(signal, 'SIGTERM'), reason='SIGTERM unavailable')
+    async def test_sigterm_triggers_graceful_stop(self, running_engine):
+        os.kill(os.getpid(), signal.SIGTERM)
+        try:
+            await asyncio.wait_for(running_engine.wait_for_shutdown(), timeout=5)
+        except asyncio.TimeoutError:
+            pytest.fail("SIGTERM did not trigger engine shutdown")
+        assert running_engine.get_state().running is False
+        await running_engine.cleanup()
+
+    @pytest.mark.asyncio
+    async def test_sigint_triggers_graceful_stop(self, running_engine):
+        os.kill(os.getpid(), signal.SIGINT)
+        try:
+            await asyncio.wait_for(running_engine.wait_for_shutdown(), timeout=5)
+        except asyncio.TimeoutError:
+            pytest.fail("SIGINT did not trigger engine shutdown")
+        assert running_engine.get_state().running is False
+        await running_engine.cleanup()
+
+
+class TestDiscoveryCrashIsolation:
+    """A crashing provider must not take down discovery or the engine."""
+
+    @pytest.mark.asyncio
+    async def test_provider_exception_is_contained(self, tmp_path):
+        from src.registry.destination_registry import DestinationDiscovery, DestinationRegistry
+
+        class GoodProvider:
+            destination_type = DestinationType.FILE_SYSTEM
+
+            async def discover(self):
+                return [Destination(id='good', name='Good', type=DestinationType.FILE_SYSTEM)]
+
+        class BadProvider:
+            destination_type = DestinationType.APPLICATION
+
+            async def discover(self):
+                raise RuntimeError('window enumeration exploded')
+
+        registry = DestinationRegistry({'discovery': {'cache_path': str(tmp_path / 'c.json')}})
+        discovery = DestinationDiscovery([BadProvider(), GoodProvider()], registry, {})
+
+        count = await discovery.discover_all()
+
+        assert count == 1
+        assert registry.get('good') is not None
+
+    @pytest.mark.asyncio
+    async def test_provider_timeout_is_contained(self, tmp_path):
+        from src.registry.destination_registry import DestinationDiscovery, DestinationRegistry
+
+        class SlowProvider:
+            destination_type = DestinationType.BROWSER
+
+            async def discover(self):
+                await asyncio.sleep(30)
+
+        registry = DestinationRegistry({'discovery': {'cache_path': str(tmp_path / 'c.json')}})
+        discovery = DestinationDiscovery(
+            [SlowProvider()], registry, {'discovery': {'scan_timeout': 0.2}}
+        )
+
+        count = await discovery.discover_all()
+        assert count == 0
 
 
 class TestRecentActions:

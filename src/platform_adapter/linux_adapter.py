@@ -288,8 +288,19 @@ class LinuxAdapter(PlatformAdapter):
         logger.debug("Genuine X11 drag-and-drop is not supported; use open_file()")
         return False
 
-    async def open_file(self, file_path: Path) -> bool:
-        """Open a file with the default application (xdg-open / gio)."""
+    async def open_file(self, file_path: Path, app: str = "") -> bool:
+        """Open a file with the default application (xdg-open / gio / open).
+
+        When ``app`` is given, xdg-open is asked to use it (``-a``); other
+        mechanisms cannot select an application and are used as fallbacks.
+        """
+        if app and shutil.which('xdg-open'):
+            returncode, _, stderr = await run_cmd(['xdg-open', '-a', app, str(file_path)])
+            if returncode == 0:
+                return True
+            logger.debug(f"xdg-open -a {app} failed for {file_path}: "
+                         f"{stderr.decode(errors='replace')[:120]}")
+
         for cmd in (['xdg-open', str(file_path)], ['gio', 'open', str(file_path)],
                     ['open', str(file_path)]):
             if shutil.which(cmd[0]):

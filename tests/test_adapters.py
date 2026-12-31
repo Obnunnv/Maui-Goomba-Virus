@@ -105,6 +105,35 @@ class TestLinuxAdapter:
             assert await adapter.open_file(tmp_path / 'x.png') is False
 
     @pytest.mark.asyncio
+    async def test_open_file_with_preferred_app(self, adapter, tmp_path):
+        target = tmp_path / 'x.png'
+        target.write_bytes(b'x')
+        with patch('src.platform_adapter.linux_adapter.shutil.which',
+                   side_effect=lambda t: f'/bin/{t}' if t == 'xdg-open' else None), \
+             patch('src.platform_adapter.linux_adapter.run_cmd',
+                   new_callable=AsyncMock, return_value=(0, b'', b'')) as mock_run:
+            assert await adapter.open_file(target, 'gimp') is True
+        assert mock_run.call_args.args[0] == ['xdg-open', '-a', 'gimp', str(target)]
+
+    @pytest.mark.asyncio
+    async def test_open_file_app_falls_back_to_default(self, adapter, tmp_path):
+        """If the preferred-app open fails, fall back to the default chain."""
+        target = tmp_path / 'x.png'
+        target.write_bytes(b'x')
+        calls = []
+
+        async def fake_run(args, input_data=None, timeout=30.0, capture_stdout=True):
+            calls.append(args)
+            return (1 if '-a' in args else 0, b'', b'')
+
+        with patch('src.platform_adapter.linux_adapter.shutil.which',
+                   side_effect=lambda t: f'/bin/{t}' if t == 'xdg-open' else None), \
+             patch('src.platform_adapter.linux_adapter.run_cmd', side_effect=fake_run):
+            assert await adapter.open_file(target, 'nonexistent-app') is True
+        assert len(calls) == 2
+        assert calls[1] == ['xdg-open', str(target)]
+
+    @pytest.mark.asyncio
     async def test_focus_window_falls_back_to_wmctrl(self, adapter):
         calls = []
 
@@ -186,6 +215,15 @@ class TestMacOSAdapter:
         assert mock_run.call_args.args[0][0] == 'open'
 
     @pytest.mark.asyncio
+    async def test_open_file_with_app(self, adapter, tmp_path):
+        with patch('src.platform_adapter.macos_adapter.shutil.which',
+                   side_effect=lambda t: f'/usr/bin/{t}' if t == 'open' else None), \
+             patch('src.platform_adapter.macos_adapter.run_cmd',
+                   new_callable=AsyncMock, return_value=(0, b'', b'')) as mock_run:
+            assert await adapter.open_file(tmp_path / 'x.png', 'Preview') is True
+        assert mock_run.call_args.args[0] == ['open', '-a', 'Preview', str(tmp_path / 'x.png')]
+
+    @pytest.mark.asyncio
     async def test_notification_escapes_quotes(self, adapter):
         with patch('src.platform_adapter.macos_adapter.run_cmd',
                    new_callable=AsyncMock, return_value=(0, b'', b'')) as mock_run:
@@ -259,6 +297,18 @@ class TestWindowsAdapter:
             assert await adapter.open_file(weird) is True
         script = mock_run.call_args.args[0][3]
         assert "it''s a.png" in script  # single quote doubled for PowerShell
+
+    @pytest.mark.asyncio
+    async def test_open_file_with_app_uses_start_process(self, adapter, tmp_path):
+        target = tmp_path / 'x.png'
+        target.write_bytes(b'x')
+        with patch('src.platform_adapter.windows_adapter._powershell', return_value='powershell'), \
+             patch('src.platform_adapter.windows_adapter.run_cmd',
+                   new_callable=AsyncMock, return_value=(0, b'', b'')) as mock_run:
+            assert await adapter.open_file(target, 'mspaint.exe') is True
+        script = mock_run.call_args.args[0][3]
+        assert 'Start-Process' in script
+        assert 'mspaint.exe' in script
 
 
 class TestSubprocessHelper:

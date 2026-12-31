@@ -273,11 +273,16 @@ class PlatformAdapter(ABC):
     #: Whether this adapter can perform genuine drag-and-drop.
     supports_drag_drop: bool = False
 
-    async def open_file(self, file_path: Path) -> bool:
-        """Open a file with the system default application.
+    async def open_file(self, file_path: Path, app: str = "") -> bool:
+        """Open a file with the system default (or a specified) application.
 
         Adapters override this with a native mechanism (xdg-open, open,
         Invoke-Item). The default implementation reports unsupported.
+
+        Args:
+            file_path: File to open.
+            app: Optional application name/path to open it with; empty means
+                the system default.
         """
         return False
 

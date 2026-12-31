@@ -313,13 +313,20 @@ $hWnd = [IntPtr]::new({window_id})
         logger.debug("Windows drag-and-drop synthesis not supported; use open_file()")
         return False
 
-    async def open_file(self, file_path: Path) -> bool:
-        """Open a file with its default Windows application."""
+    async def open_file(self, file_path: Path, app: str = "") -> bool:
+        """Open a file with its default (or specified) Windows application."""
         ps = _powershell()
         if not ps:
             return False
         path_literal = powershell_escape(str(file_path))
-        ps_script = f"$ErrorActionPreference = 'Stop'; Invoke-Item '{path_literal}'\n"
+        if app:
+            app_literal = powershell_escape(app)
+            ps_script = (
+                "$ErrorActionPreference = 'Stop'; "
+                f"Start-Process -FilePath '{app_literal}' -ArgumentList '{path_literal}'\n"
+            )
+        else:
+            ps_script = f"$ErrorActionPreference = 'Stop'; Invoke-Item '{path_literal}'\n"
         try:
             returncode, _, stderr = await run_cmd([ps, '-NoProfile', '-Command', ps_script])
             if returncode != 0:

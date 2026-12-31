@@ -78,6 +78,7 @@ class ImageConfig:
     max_size_mb: int = 50
     copy_on_startup: bool = True
     verify_clipboard: bool = True
+    preferred_viewer: str = ""  # app name for FILE_WRITE opens; "" = system default
 
 
 @dataclass
@@ -241,6 +242,7 @@ class ConfigManager:
                 'source_path': '',
                 'allowed_formats': ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'tiff'],
                 'max_size_mb': 50, 'copy_on_startup': True, 'verify_clipboard': True,
+                'preferred_viewer': '',
             },
             'destinations': {
                 'clipboard': True, 'applications': True, 'browser': True,

@@ -130,6 +130,7 @@ image:
   max_size_mb: 50
   copy_on_startup: true
   verify_clipboard: true
+  preferred_viewer: ""   # app to display opened images (e.g. "gimp"); "" = default
 
 destinations:
   clipboard: true

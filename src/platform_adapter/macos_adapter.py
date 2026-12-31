@@ -275,11 +275,15 @@ class MacOSAdapter(PlatformAdapter):
         logger.debug("macOS drag-and-drop synthesis not supported; use open_file()")
         return False
 
-    async def open_file(self, file_path: Path) -> bool:
-        """Open a file with its default macOS application."""
+    async def open_file(self, file_path: Path, app: str = "") -> bool:
+        """Open a file with its default (or specified) macOS application."""
         if not shutil.which('open'):
             return False
-        returncode, _, _ = await run_cmd(['open', str(file_path)])
+        cmd = ['open']
+        if app:
+            cmd.extend(['-a', app])
+        cmd.append(str(file_path))
+        returncode, _, _ = await run_cmd(cmd)
         return returncode == 0
 
     async def take_screenshot(self, region: tuple[int, int, int, int] | None = None) -> bytes | None:

@@ -82,10 +82,26 @@
 
 ### Features
 
+- **`relentless --doctor`**: diagnostic report of everything this machine can
+  actually do (clipboard/window/browser/wallpaper/idle tooling, dependency
+  and config status) — no side effects, supports the honest platform story.
+- **Browser process-group lifecycle**: Chromium browsers daemonize (the
+  tracked child exits while the real tree reparents to init). Browsers are
+  now launched in their own process group (`start_new_session`) and the
+  whole group is signalled on cleanup — verified live with headless Brave:
+  0 surviving processes and a closed debug port after exit. A duplicate
+  launch is also refused when the debug port already serves (Chromium would
+  hand off to the existing instance and exit, leaving an untracked browser).
+- **`browser.headless`** option: run the CDP backend without a visible
+  window (useful on display-less hosts and for verification).
+- **Precise CDP tab targeting**: `new_tab()` records the created target id
+  and page commands (`navigate`, `inject_image`) target that exact tab,
+  falling back to the last page target only when the tracked tab is gone.
 - **Desktop wallpaper destination** (opt-in: `--widgets` /
-  `destinations.widgets`): GNOME gsettings, feh, pcmanfm, nitrogen on
-  Linux; AppleScript on macOS; SystemParametersInfo via PowerShell on
-  Windows. Image staged to a stable path first (backends require files).
+  `destinations.widgets`): GNOME gsettings, XFCE xfconf, feh, pcmanfm,
+  nitrogen on Linux; AppleScript on macOS; SystemParametersInfo via
+  PowerShell on Windows. Image staged to a stable path first (backends
+  require files). gsettings path verified live.
 - **Real user-idle detection** backing `pause_on_user_activity`:
   `xprintidle` (Linux), `IOHIDSystem.HIDIdleTime` (macOS),
   `GetLastInputInfo` (Windows), with bounded query timeout and a
@@ -116,7 +132,7 @@
 
 ### Tests & quality
 
-- Test suite grown from **48 to 297** tests, all hermetic (mocked
+- Test suite grown from **48 to 324** tests, all hermetic (mocked
   subprocess/CDP/clipboard; no display or OS permissions needed):
   clipboard failures/hangs/contention, browser protocol fallbacks and
   cleanup, provider exclusions/retention/dedupe/wallpaper backends,

@@ -55,7 +55,7 @@ relentless-image-persistence/
 │       └── subprocess.py     # Cancellation-safe command execution
 ├── config/
 │   └── default.yaml          # Default configuration
-├── tests/                    # Unit and integration tests (287)
+├── tests/                    # Unit and integration tests (324)
 ├── pyproject.toml            # Package configuration
 └── README.md                 # User documentation
 ```
@@ -235,7 +235,7 @@ The system is designed with absolute respect for user autonomy:
 
 ## Testing
 
-287 tests across 11 files, all hermetic (mocked subprocess/CDP/clipboard):
+324 tests across 11 files, all hermetic (mocked subprocess/CDP/clipboard):
 
 - `test_core.py`, `test_config.py`, `test_image.py`, `test_registry.py`,
   `test_scheduling.py` — original baseline (48)
@@ -294,7 +294,7 @@ this set; discovery is timeout-bounded and failure-tolerant.
 | TUI (render → run → auto-stop → quit) | **Verified live** in a pty: screen rendered, engine ran on its loop thread, clean exit code 0 |
 | macOS adapter logic | Parsing/escaping unit-tested; **not run on macOS** |
 | Windows adapter logic | Parsing/escaping unit-tested; **not run on Windows** |
-| CDP browser flows | Protocol logic unit-tested with mocks; **not run against a live browser** |
+| CDP browser flows (Brave headless) | **Verified live**: launched with debug port, PUT /json/new tab creation, page-target navigation, HTML injection, and complete process-group teardown on exit (0 surviving processes, port closed) |
 | Wallpaper (GNOME gsettings) | **Verified live**: backend detected, action executed, `picture-uri` actually changed to a valid unquoted `file://` URI and restored afterwards |
 | Wallpaper (feh/pcmanfm/nitrogen/xfconf/macOS/Windows) | Command construction unit-tested; not run against those backends |
 

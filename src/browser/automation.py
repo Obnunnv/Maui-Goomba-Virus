@@ -20,6 +20,8 @@ import asyncio
 import json
 import os
 import shutil
+import signal
+import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,6 +32,13 @@ from ..platform_adapter import get_current_platform
 from ..utils.logging import get_logger
 
 logger = get_logger(__name__)
+
+# Chromium browsers may daemonize: the direct child can exit right after
+# spawning the real browser tree (which then reparents to init). Killing the
+# tracked PID alone leaks the whole tree, so browsers are launched in their
+# own process group and the group is signalled on cleanup. Orphaned children
+# keep the group id even after reparenting, so killpg reaches them all.
+_POSIX = sys.platform != 'win32'
 
 # Browsers that speak the Chromium DevTools Protocol.
 CHROMIUM_BROWSERS = {'chrome', 'chromium', 'edge', 'brave', 'vivaldi', 'opera', 'whale'}
@@ -133,8 +142,10 @@ class CDPBrowserAutomation(BrowserAutomation):
         self._tabs: list[BrowserTab] = []
         self._session: BrowserSession | None = None
         self._launched_proc: asyncio.subprocess.Process | None = None
+        self._launched_pgid: int | None = None
         self._html_dir: Path | None = None
         self._msg_id = 0
+        self._active_target_id: str | None = None
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -196,6 +207,21 @@ class CDPBrowserAutomation(BrowserAutomation):
                         '/Applications/Vivaldi.app/Contents/MacOS/Vivaldi'],
         }
 
+        # If something already serves the debug port, do NOT launch a
+        # duplicate: Chromium would hand off the request to the running
+        # instance and our child would exit, leaving us tracking a dead PID
+        # while controlling a browser we did not start.
+        await self._connect_existing()
+        if self._ws_url:
+            if self.config.get('reuse_sessions', True):
+                logger.debug("Debug port already serving; reusing existing browser")
+                return
+            logger.warning(
+                f"Debug port {self._debug_port} already serving but reuse_sessions "
+                "is disabled; not launching a duplicate browser"
+            )
+            return
+
         paths = browser_paths.get(self._browser or '', [])
         for path in paths:
             if not (shutil.which(path) or Path(path).exists()):
@@ -209,17 +235,32 @@ class CDPBrowserAutomation(BrowserAutomation):
                     '--disable-extensions',
                 ]
 
+                # Headless mode is useful on display-less hosts and for
+                # verification; the default (visible window) matches the
+                # tool's desktop-persistence purpose.
+                if self.config.get('headless', False):
+                    args.append('--headless=new')
+
                 # Use a dedicated profile so we never touch the user's browser data.
                 profile_dir = Path.home() / f'.config/relentless-browser-{self._browser}'
                 profile_dir.mkdir(parents=True, exist_ok=True)
                 args.append(f'--user-data-dir={profile_dir}')
 
+                popen_kwargs: dict[str, Any] = {}
+                if _POSIX:
+                    # Own process group so the whole tree can be signalled
+                    # later, even if the direct child exits and the real
+                    # browser reparents to init.
+                    popen_kwargs['start_new_session'] = True
+
                 proc = await asyncio.create_subprocess_exec(
                     *args,
                     stdout=asyncio.subprocess.DEVNULL,
-                    stderr=asyncio.subprocess.DEVNULL
+                    stderr=asyncio.subprocess.DEVNULL,
+                    **popen_kwargs,
                 )
                 self._launched_proc = proc
+                self._launched_pgid = proc.pid if _POSIX else None
 
                 # Wait (bounded) for the debug port to come up.
                 for _ in range(20):
@@ -243,10 +284,39 @@ class CDPBrowserAutomation(BrowserAutomation):
                 await self._terminate_launched()
 
     async def _terminate_launched(self) -> None:
-        """Terminate a browser process we launched (never a user's browser)."""
+        """Terminate a browser tree we launched (never a user's browser).
+
+        On POSIX the browser was started in its own process group, so the
+        whole group is signalled: this reaches renderer/zygote/crashpad
+        children even after the direct child exited and the tree reparented
+        to init (Chromium's daemonization behavior).
+        """
         proc = self._launched_proc
+        pgid = self._launched_pgid
         self._launched_proc = None
-        if proc is None or proc.returncode is not None:
+        self._launched_pgid = None
+        if proc is None:
+            return
+
+        if pgid is not None and _POSIX:
+            for sig in (signal.SIGTERM, signal.SIGKILL):
+                try:
+                    os.killpg(pgid, sig)
+                except (ProcessLookupError, PermissionError, OSError):
+                    break  # group already gone
+                if sig == signal.SIGTERM:
+                    # Give the browser a chance to exit cleanly.
+                    try:
+                        await asyncio.sleep(0.5)
+                    except asyncio.CancelledError:
+                        raise
+                    # Check whether anything in the group still lives.
+                    if not self._group_alive(pgid):
+                        return
+            return
+
+        # Fallback (Windows or missing pgid): signal the direct child only.
+        if proc.returncode is not None:
             return
         try:
             proc.terminate()
@@ -257,6 +327,15 @@ class CDPBrowserAutomation(BrowserAutomation):
                 await asyncio.wait_for(proc.wait(), timeout=2.0)
         except (ProcessLookupError, OSError):
             pass
+
+    @staticmethod
+    def _group_alive(pgid: int) -> bool:
+        """True if any process still exists in the given process group."""
+        try:
+            os.killpg(pgid, 0)  # signal 0 = existence check
+            return True
+        except (ProcessLookupError, PermissionError, OSError):
+            return False
 
     async def cleanup(self) -> None:
         """Cleanup browser resources."""
@@ -329,13 +408,27 @@ class CDPBrowserAutomation(BrowserAutomation):
         return None
 
     async def _with_active_page(self, func) -> bool:
-        """Run ``func(ws_url)`` against the most recently opened page target."""
+        """Run ``func(ws_url)`` against the active page target.
+
+        Prefers the target created by the most recent ``new_tab()`` (tracked
+        by id); falls back to the last listed page target.
+        """
         targets = await self._page_targets()
         if not targets:
             logger.debug("No page targets available")
             return False
-        # /json/list returns targets; prefer the last created (most recent).
-        target = targets[-1]
+
+        target = None
+        if self._active_target_id:
+            target = next(
+                (t for t in targets if t.get('id') == self._active_target_id), None
+            )
+            if target is None:
+                # The tracked tab was closed; forget it.
+                self._active_target_id = None
+        if target is None:
+            target = targets[-1]
+
         ws_url = target['webSocketDebuggerUrl']
         try:
             result = func(ws_url)
@@ -362,6 +455,8 @@ class CDPBrowserAutomation(BrowserAutomation):
             data = await self._http_json('GET', f'/json/new?url={url}')
         if isinstance(data, dict) and data.get('id'):
             self._tabs.append(BrowserTab(id=data['id'], url=url, title=''))
+            # Track the created tab so page commands target it precisely.
+            self._active_target_id = data['id']
             return True
         return False
 
@@ -509,7 +604,10 @@ class CDPBrowserAutomation(BrowserAutomation):
             [{'id': msg_id, 'method': 'Target.closeTarget', 'params': {'targetId': tab_id}}],
             wait_for_id=msg_id,
         )
-        return response is not None and 'error' not in response
+        closed = response is not None and 'error' not in response
+        if closed and self._active_target_id == tab_id:
+            self._active_target_id = None
+        return closed
 
 
 class WebDriverBrowserAutomation(BrowserAutomation):

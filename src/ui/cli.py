@@ -164,6 +164,12 @@ Examples:
         )
 
         parser.add_argument(
+            '--doctor',
+            action='store_true',
+            help='Report available integrations and configuration, then exit'
+        )
+
+        parser.add_argument(
             '--version',
             action='version',
             version=f'Relentless Image Persistence {__version__}'
@@ -180,6 +186,11 @@ Examples:
 
         # Handle config
         config_path = Path(parsed.config).expanduser() if parsed.config else None
+
+        # Diagnostics run before any engine initialization (no side effects).
+        if parsed.doctor:
+            from .doctor import run_doctor
+            return await run_doctor(config_path, use_user_config=not parsed.no_user_config)
 
         # Build in-memory overrides from CLI flags.
         overrides = _build_overrides(parsed)

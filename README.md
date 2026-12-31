@@ -100,6 +100,9 @@ relentless --image ~/Pictures/photo.png --tui
 
 # Enable the desktop wallpaper destination (opt-in)
 relentless --image ~/Pictures/photo.png --widgets
+
+# Diagnose what this machine can do (tools, browsers, config) — no side effects
+relentless --doctor
 ```
 
 Press `Ctrl+C` (or send `SIGTERM`) to stop gracefully at any time.
@@ -166,8 +169,9 @@ discovery:
 
 browser:
   enabled: true
-  preferred: "auto"  # auto, chrome, edge, brave, vivaldi (Chromium only for CDP)
+  preferred: "auto"    # auto, chrome, edge, brave, vivaldi (Chromium only for CDP)
   reuse_sessions: true
+  headless: false      # run without a visible window
   new_tab_delay: 1
 
 clipboard:
@@ -234,7 +238,7 @@ relentless-image-persistence/
 │   └── utils/          # Logging, cancellation-safe subprocess helper
 ├── config/
 │   └── default.yaml    # Default configuration
-└── tests/              # Unit and integration tests (287, all hermetic)
+└── tests/              # Unit and integration tests (324, all hermetic)
 ```
 
 ### Core Components
@@ -299,7 +303,7 @@ This program is designed with **absolute respect for user autonomy**:
 ### Running Tests
 
 ```bash
-pytest tests/ -v          # 287 tests
+pytest tests/ -v          # 324 tests
 ```
 
 Tests mock all desktop automation (subprocesses, CDP, clipboard tools); no

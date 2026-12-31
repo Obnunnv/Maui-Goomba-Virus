@@ -216,6 +216,54 @@ class TestCDPPageCommands:
             assert await cdp.navigate('file:///tmp/x.html') is False
 
     @pytest.mark.asyncio
+    async def test_navigate_prefers_tracked_active_target(self, cdp):
+        """After new_tab(), page commands must target that exact tab, not targets[-1]."""
+        targets = [
+            {'id': 'old1', 'type': 'page', 'webSocketDebuggerUrl': 'ws://x/old1'},
+            {'id': 'new1', 'type': 'page', 'webSocketDebuggerUrl': 'ws://x/new1'},
+        ]
+        cdp._active_target_id = 'new1'
+
+        with patch.object(cdp, '_page_targets', new_callable=AsyncMock, return_value=targets), \
+             patch.object(cdp, '_ws_send', new_callable=AsyncMock,
+                          return_value={'id': 1, 'result': {}}) as mock_send:
+            assert await cdp.navigate('file:///tmp/x.html') is True
+
+        assert mock_send.call_args.args[0] == 'ws://x/new1'
+
+    @pytest.mark.asyncio
+    async def test_navigate_falls_back_when_tracked_tab_gone(self, cdp):
+        targets = [
+            {'id': 'old1', 'type': 'page', 'webSocketDebuggerUrl': 'ws://x/old1'},
+        ]
+        cdp._active_target_id = 'closed-tab'
+
+        with patch.object(cdp, '_page_targets', new_callable=AsyncMock, return_value=targets), \
+             patch.object(cdp, '_ws_send', new_callable=AsyncMock,
+                          return_value={'id': 1, 'result': {}}) as mock_send:
+            assert await cdp.navigate('file:///tmp/x.html') is True
+
+        assert mock_send.call_args.args[0] == 'ws://x/old1'
+        assert cdp._active_target_id is None  # forgotten after vanishing
+
+    @pytest.mark.asyncio
+    async def test_new_tab_records_active_target(self, cdp):
+        async def fake_http(method, path, **kwargs):
+            return {'id': 'TABX'}
+
+        with patch.object(cdp, '_http_json', side_effect=fake_http):
+            assert await cdp.new_tab('about:blank') is True
+        assert cdp._active_target_id == 'TABX'
+
+    @pytest.mark.asyncio
+    async def test_close_tab_clears_active_tracking(self, cdp):
+        cdp._active_target_id = 'TABX'
+        with patch.object(cdp, '_ws_send', new_callable=AsyncMock,
+                          return_value={'id': 1, 'result': {}}):
+            assert await cdp.close_tab('TABX') is True
+        assert cdp._active_target_id is None
+
+    @pytest.mark.asyncio
     async def test_inject_image_payload_escaped(self, cdp):
         """Data URLs with quotes must be embedded as JSON strings, not raw."""
         image = make_image()
@@ -285,11 +333,156 @@ class TestCDPTempFiles:
         assert cdp._launched_proc is None
 
     @pytest.mark.asyncio
+    async def test_cleanup_kills_whole_process_group(self):
+        """Chromium daemonizes: the tracked child can exit while the real
+        tree reparents. Cleanup must signal the entire process group."""
+        import signal as signal_mod
+        cdp = CDPBrowserAutomation({})
+        proc = MagicMock()
+        proc.returncode = 0  # direct child already exited (daemonized)
+        cdp._launched_proc = proc
+        cdp._launched_pgid = 424242
+
+        killpg_calls = []
+
+        def fake_killpg(pgid, sig):
+            killpg_calls.append((pgid, sig))
+            if sig == signal_mod.SIGKILL:
+                raise ProcessLookupError  # group gone after the kill
+
+        with patch('src.browser.automation.os.killpg', side_effect=fake_killpg), \
+             patch('src.browser.automation._POSIX', True), \
+             patch('src.browser.automation.asyncio.sleep', new_callable=AsyncMock):
+            await cdp.cleanup()
+
+        # SIGTERM sent, group checked, SIGKILL sent - even though the
+        # tracked child was already dead.
+        assert (424242, signal_mod.SIGTERM) in killpg_calls
+        assert (424242, signal_mod.SIGKILL) in killpg_calls
+        assert cdp._launched_proc is None
+        assert cdp._launched_pgid is None
+
+    @pytest.mark.asyncio
+    async def test_cleanup_stops_early_when_group_dead(self):
+        import signal as signal_mod
+        cdp = CDPBrowserAutomation({})
+        proc = MagicMock()
+        proc.returncode = 0
+        cdp._launched_proc = proc
+        cdp._launched_pgid = 424243
+
+        killpg_calls = []
+
+        def fake_killpg(pgid, sig):
+            killpg_calls.append((pgid, sig))
+            if sig == 0:
+                raise ProcessLookupError  # group already gone after TERM
+
+        with patch('src.browser.automation.os.killpg', side_effect=fake_killpg), \
+             patch('src.browser.automation._POSIX', True), \
+             patch('src.browser.automation.asyncio.sleep', new_callable=AsyncMock):
+            await cdp.cleanup()
+
+        assert killpg_calls == [(424243, signal_mod.SIGTERM), (424243, 0)]
+
+    @pytest.mark.asyncio
+    async def test_launch_skipped_when_port_already_serving(self):
+        """Never launch a duplicate browser that would hand off to an
+        existing instance (tracked child exits, real browser untracked)."""
+        cdp = CDPBrowserAutomation({'headless': True, 'reuse_sessions': False})
+        cdp._browser = 'chromium'
+
+        async def fake_connect():
+            cdp._ws_url = 'ws://localhost:9222/existing'
+
+        exec_mock = AsyncMock()
+        with patch.object(cdp, '_connect_existing', side_effect=fake_connect), \
+             patch('src.browser.automation.asyncio.create_subprocess_exec', exec_mock):
+            await cdp._launch_browser()
+
+        exec_mock.assert_not_awaited()  # nothing launched
+
+    @pytest.mark.asyncio
+    async def test_launch_reuses_existing_when_configured(self):
+        cdp = CDPBrowserAutomation({'reuse_sessions': True})
+        cdp._browser = 'chromium'
+
+        async def fake_connect():
+            cdp._ws_url = 'ws://localhost:9222/existing'
+
+        exec_mock = AsyncMock()
+        with patch.object(cdp, '_connect_existing', side_effect=fake_connect), \
+             patch('src.browser.automation.asyncio.create_subprocess_exec', exec_mock):
+            await cdp._launch_browser()
+
+        exec_mock.assert_not_awaited()
+        assert cdp._ws_url == 'ws://localhost:9222/existing'
+
+    @pytest.mark.asyncio
     async def test_cleanup_does_not_touch_unlaunched(self):
         cdp = CDPBrowserAutomation({})
         cdp._launched_proc = None
         await cdp.cleanup()  # must not raise
         assert cdp._launched_proc is None
+
+    @pytest.mark.asyncio
+    async def test_headless_flag_added_when_configured(self):
+        """browser.headless=true must pass --headless=new to Chromium."""
+        cdp = CDPBrowserAutomation({'headless': True})
+        cdp._browser = 'chromium'
+        captured_args = {}
+
+        async def fake_exec(*args, **kwargs):
+            captured_args['args'] = list(args)
+            proc = MagicMock()
+            proc.pid = 4242
+            proc.returncode = None
+            proc.terminate = MagicMock()
+            proc.wait = AsyncMock()
+            return proc
+
+        async def no_connect():
+            cdp._ws_url = None
+
+        with patch('src.browser.automation.asyncio.create_subprocess_exec', side_effect=fake_exec), \
+             patch.object(cdp, '_connect_existing', side_effect=no_connect), \
+             patch('src.browser.automation.shutil.which',
+                   side_effect=lambda t: f'/bin/{t}' if t == 'chromium' else None), \
+             patch('src.browser.automation.Path.mkdir'), \
+             patch('src.browser.automation.os.killpg'), \
+             patch('asyncio.sleep', new_callable=AsyncMock):
+            await cdp._launch_browser()
+
+        assert '--headless=new' in captured_args['args']
+
+    @pytest.mark.asyncio
+    async def test_headless_absent_by_default(self):
+        cdp = CDPBrowserAutomation({})
+        cdp._browser = 'chromium'
+        captured_args = {}
+
+        async def fake_exec(*args, **kwargs):
+            captured_args['args'] = list(args)
+            proc = MagicMock()
+            proc.pid = 1
+            proc.returncode = None
+            proc.terminate = MagicMock()
+            proc.wait = AsyncMock()
+            return proc
+
+        async def no_connect():
+            cdp._ws_url = None
+
+        with patch('src.browser.automation.asyncio.create_subprocess_exec', side_effect=fake_exec), \
+             patch.object(cdp, '_connect_existing', side_effect=no_connect), \
+             patch('src.browser.automation.shutil.which',
+                   side_effect=lambda t: f'/bin/{t}' if t == 'chromium' else None), \
+             patch('src.browser.automation.Path.mkdir'), \
+             patch('src.browser.automation.os.killpg'), \
+             patch('asyncio.sleep', new_callable=AsyncMock):
+            await cdp._launch_browser()
+
+        assert '--headless=new' not in captured_args['args']
 
 
 class TestWebDriverBackend:

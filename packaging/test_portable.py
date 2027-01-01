@@ -10,7 +10,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ["MGV_TEST_MODE"] = "1"
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
 
 from mgv import portable
@@ -58,13 +58,15 @@ with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     timer.setInterval(20)
     cycle.start()
     assert len(calls) == 1
-    QTimer.singleShot(90, cycle.pause)
-    QTimer.singleShot(130, app.quit)
-    app.exec()
+    timer_loop = QEventLoop()
+    QTimer.singleShot(150, cycle.pause)
+    QTimer.singleShot(200, timer_loop.quit)
+    timer_loop.exec()
     assert len(calls) >= 2, f"periodic timer did not fire after startup ({len(calls)} calls)"
     stopped_count = len(calls)
-    QTimer.singleShot(50, app.quit)
-    app.exec()
+    pause_loop = QEventLoop()
+    QTimer.singleShot(70, pause_loop.quit)
+    pause_loop.exec()
     assert len(calls) == stopped_count, "paused image timer fired again"
 
     window.stop_service()

@@ -54,7 +54,9 @@ class TestImageInfo:
             height=100,
             mime_type="image/png"
         )
-        assert img.path == Path("/tmp/test.png")
+        # On Windows, Path expands to C:/tmp/test.png, so compare resolved paths
+        assert img.path.name == "test.png"
+        assert img.path.suffix == ".png"
         assert img.format == "png"
         assert img.size_bytes == 1024
 

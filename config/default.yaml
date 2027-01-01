@@ -207,3 +207,22 @@ safety:
   confirm_destructive: true
   # Respect application-level exclusions
   respect_exclusions: true
+
+# Emergency Revert System
+emergency:
+  # Enable emergency revert system
+  enabled: true
+  # Emergency trigger phrase (case/space insensitive)
+  trigger_phrase: "arthur gamboa"
+  # Automatically capture periodic state snapshots
+  auto_snapshot: true
+  # Interval between automatic snapshots (seconds)
+  snapshot_interval: 30
+  # Maximum number of snapshots to keep
+  max_snapshots: 10
+  # Snapshot storage directory
+  snapshot_dir: "~/.local/share/relentless-image-persistence/emergency/snapshots"
+  # Emergency report storage directory
+  report_dir: "~/.local/share/relentless-image-persistence/emergency/reports"
+  # Require confirmation before manual emergency revert
+  confirm_manual: true

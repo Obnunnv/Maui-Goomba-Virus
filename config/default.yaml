@@ -25,7 +25,7 @@ core:
 
 # Image Settings
 image:
-  # Source image path (required)
+  # Source image path (optional - if empty, uses bundled default image)
   source_path: ""
   # Allowed image formats
   allowed_formats: ["png", "jpg", "jpeg", "gif", "bmp", "webp", "tiff"]

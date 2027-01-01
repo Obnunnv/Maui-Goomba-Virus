@@ -468,10 +468,8 @@ class ConfigManager:
         """Validate configuration and return list of errors."""
         errors = []
 
-        # Validate image source
-        if not self.image.source_path:
-            errors.append("Image source_path is required")
-        else:
+        # Validate image source (optional - bundled default will be used if empty)
+        if self.image.source_path:
             path = Path(self.image.source_path).expanduser()
             if not path.exists():
                 errors.append(f"Image file not found: {path}")

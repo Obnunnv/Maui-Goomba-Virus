@@ -17,6 +17,8 @@ try:
 except ImportError:
     PIL_AVAILABLE = False
 
+from importlib import resources as importlib_resources
+
 from ..core.types import ImageInfo
 from ..utils.logging import get_logger
 
@@ -40,9 +42,43 @@ class ImageManager:
         self._image_cache: dict[str, bytes] = {}
         self._source_mtime: float = 0.0
 
+    def _get_default_image_path(self) -> Path | None:
+        """Get the path to the bundled default image."""
+        # Try importlib.resources first (works for installed packages)
+        try:
+            with importlib_resources.as_file(
+                importlib_resources.files('src.mgv.assets').joinpath('default.webp')
+            ) as path:
+                return Path(path)
+        except (ImportError, AttributeError, FileNotFoundError, ModuleNotFoundError):
+            pass
+        # Fallback: relative to this module (dev mode)
+        here = Path(__file__).resolve()
+        candidate = here.parent.parent / 'mgv' / 'assets' / 'default.webp'
+        if candidate.exists():
+            return candidate
+        # Fallback: relative to current working directory (dev mode)
+        cwd_candidate = Path('src/mgv/assets/default.webp')
+        if cwd_candidate.exists():
+            return cwd_candidate
+        return None
+
     def load_source_image(self, path: str | None = None) -> ImageValidationResult:
         """Load and validate the source image."""
-        image_path = Path(path or self.config.get('source_path', '')).expanduser()
+        # If no path provided and no source_path in config, try bundled default
+        source_path = path or self.config.get('source_path', '')
+        if not source_path:
+            default_path = self._get_default_image_path()
+            if default_path:
+                logger.info(f"Using bundled default image: {default_path}")
+                image_path = default_path
+            else:
+                return ImageValidationResult(
+                    valid=False,
+                    error="No source image path provided and no bundled default image found"
+                )
+        else:
+            image_path = Path(source_path).expanduser()
 
         if not image_path.exists():
             return ImageValidationResult(

@@ -133,7 +133,7 @@ class MGVTests(unittest.TestCase):
         kernel32.OpenProcess.return_value = 7
 
         def process_name(_handle: int, _flags: int, buffer: object, _size: object) -> int:
-            buffer.value = "C:\\Windows\\System32\\pwsh.exe"
+            buffer.value = "pwsh.exe"
             return 1
 
         kernel32.QueryFullProcessImageNameW.side_effect = process_name
@@ -401,6 +401,10 @@ class MGVTests(unittest.TestCase):
                 if proc.poll() is None:
                     proc.kill()
                     proc.wait(timeout=2)
+                if proc.stdout:
+                    proc.stdout.close()
+                if proc.stderr:
+                    proc.stderr.close()
 
     def test_uninstall_removes_private_installation(self) -> None:
         from mgv import cli

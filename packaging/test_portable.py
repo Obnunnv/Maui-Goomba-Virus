@@ -33,11 +33,10 @@ with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     assert window.popup is first_popup
     first_popup.close()
     assert not first_popup.isVisible()
-    window.cycle_timer.setInterval(20)
-    QTimer.singleShot(10, window.cycle_timer.timeout.emit)
-    QTimer.singleShot(70, app.quit)
-    app.exec()
+    # Deliver one cycle tick after dismissal, then test real timer cadence below.
+    window.cycle_timer.timeout.emit()
     assert window.popup is first_popup and first_popup.isVisible(), "dismissed image did not return on the next cycle"
+    window.cycle.pause()
 
     calls = []
     timer = QTimer()

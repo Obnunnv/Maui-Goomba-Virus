@@ -21,6 +21,7 @@ app = QApplication(["MGV portable smoke"])
 with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     os.environ["MGV_HOME"] = str(Path(scratch) / "state")
     window = PortableWindow()
+    window.show()
     assert hashlib.sha256(window.image_path.read_bytes()).hexdigest().upper() == (
         "46BA38B15C2A8EA0ED163C2C2F607BCEB10A346CE4AE32C2FD048A3249198D4A"
     )

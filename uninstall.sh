@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MGV uninstaller: https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/uninstall.sh
+# MGV uninstaller: https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/uninstall.sh
 # Removes the app, keeps your config and saved images.
 set -euo pipefail
 trap 'echo "❌ Uninstall failed at line $LINENO." >&2; exit 1' ERR

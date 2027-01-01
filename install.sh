@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MGV one-command installer: https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/install.sh
+# MGV one-command installer: https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.sh
 #   curl -fsSL .../install.sh | bash
 # Installs into an isolated venv (~/.local/share/mgv/venv), puts `mgv` on
 # ~/.local/bin, and starts MGV in the background. Safe to run repeatedly.
@@ -7,7 +7,7 @@ set -euo pipefail
 
 # Package source: PyPI-less project -> GitHub by default.
 # Override for local/testing installs: MGV_SOURCE=/path/to/repo bash install.sh
-MGV_SOURCE="${MGV_SOURCE:-git+https://github.com/Obnunnv/relentless-image-persistence.git}"
+MGV_SOURCE="${MGV_SOURCE:-git+https://github.com/Obnunnv/Maui-Goomba-Virus.git}"
 MGV_HOME="$HOME/.local/share/mgv"
 BIN_DIR="$HOME/.local/bin"
 SUDO=""
@@ -21,7 +21,7 @@ case "$(uname -s)" in
     Linux*)  OS="linux" ;;
     Darwin*) OS="macos" ;;
     MINGW*|MSYS*|CYGWIN*)
-        fail "Windows detected. Run install.ps1 instead: irm https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/install.ps1 | iex" ;;
+        fail "Windows detected. Run install.ps1 instead: irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex" ;;
     *) fail "Unsupported OS: $(uname -s)" ;;
 esac
 

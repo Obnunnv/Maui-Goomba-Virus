@@ -2,13 +2,13 @@
 .SYNOPSIS
     MGV one-command installer for Windows.
 .USAGE
-    irm https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/install.ps1 | iex
+    irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex
     Safe to run repeatedly (upgrades in place, never starts a second copy).
 #>
 
 $ErrorActionPreference = 'Stop'
 # Package source; override for local/testing installs: $env:MGV_SOURCE = 'C:\path\to\repo'
-$pkgSource = if ($env:MGV_SOURCE) { $env:MGV_SOURCE } else { 'git+https://github.com/Obnunnv/relentless-image-persistence.git' }
+$pkgSource = if ($env:MGV_SOURCE) { $env:MGV_SOURCE } else { 'git+https://github.com/Obnunnv/Maui-Goomba-Virus.git' }
 
 $pythonCmd = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
 if (-not (Get-Command $pythonCmd -ErrorAction SilentlyContinue)) {

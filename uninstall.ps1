@@ -2,7 +2,7 @@
 .SYNOPSIS
     MGV uninstaller for Windows. Removes the app, keeps your config and images.
 .USAGE
-    irm https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/uninstall.ps1 | iex
+    irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/uninstall.ps1 | iex
 #>
 
 $ErrorActionPreference = 'Continue'

@@ -9,12 +9,12 @@ Maui Goomba Virus (MGV)
 
 ### Windows
 ```powershell
-irm https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/install.ps1 | iex
+irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex
 ```
 
 ### Linux / macOS
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.sh | bash
 ```
 
 That's the only command. The installer:
@@ -96,12 +96,12 @@ Run `mgv --doctor` to check what MGV can use on your system.
 
 ### Windows
 ```powershell
-irm https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/uninstall.ps1 | iex
 ```
 
 ### Linux / macOS
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/uninstall.sh | bash
 ```
 
 Or manually:

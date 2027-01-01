@@ -2,40 +2,39 @@
 macOS-specific state capture and restoration for emergency revert.
 """
 from __future__ import annotations
+
 import asyncio
-import base64
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
-from ...core.types import Platform
 from ...clipboard.manager import ClipboardManager
+from ...core.types import Platform
 from ...utils.logging import get_logger
 from ..state import (
-    PlatformStateHandler,
-    ClipboardState,
-    WindowState,
     ApplicationState,
+    ClipboardState,
+    PlatformStateHandler,
     RestoreOperation,
     RestoreResult,
+    WindowState,
 )
-
 
 logger = get_logger(__name__)
 
 
 class MacOSStateHandler(PlatformStateHandler):
     """macOS implementation of platform state handler."""
-    
+
     def __init__(self, clipboard: ClipboardManager):
         self._clipboard = clipboard
-        self._saved_clipboard_text: Optional[str] = None
-        self._saved_window_list: List[Dict[str, Any]] = []
-    
+        self._saved_clipboard_text: str | None = None
+        self._saved_window_list: list[dict[str, Any]] = []
+
     async def capture_clipboard_state(self) -> ClipboardState:
         """Capture current macOS clipboard state."""
         state = ClipboardState(platform=Platform.MACOS)
-        
+
         try:
             # Try to get image from clipboard
             image_data = await self._clipboard.get_image()
@@ -43,7 +42,7 @@ class MacOSStateHandler(PlatformStateHandler):
                 state.has_image = True
                 state.image_data = image_data
                 state.image_format = 'png'
-            
+
             # Get text from clipboard using pbpaste
             proc = await asyncio.create_subprocess_exec(
                 'pbpaste',
@@ -56,12 +55,12 @@ class MacOSStateHandler(PlatformStateHandler):
                 if text:
                     state.text_content = text
                     self._saved_clipboard_text = text
-        
+
         except Exception as e:
             logger.debug(f"Failed to capture macOS clipboard state: {e}")
-        
+
         return state
-    
+
     async def restore_clipboard_state(self, state: ClipboardState) -> RestoreOperation:
         """Restore macOS clipboard state."""
         if not state.has_image and not state.text_content:
@@ -70,16 +69,16 @@ class MacOSStateHandler(PlatformStateHandler):
                 description="No clipboard state to restore",
                 result=RestoreResult.SKIPPED,
             )
-        
+
         errors = []
-        
+
         try:
             # Restore image if present
             if state.has_image and state.image_data:
                 with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
                     f.write(state.image_data)
                     temp_path = f.name
-                
+
                 try:
                     script = f'''
                     set theFile to POSIX file "{temp_path}"
@@ -97,9 +96,9 @@ class MacOSStateHandler(PlatformStateHandler):
                 finally:
                     try:
                         Path(temp_path).unlink()
-                    except:
+                    except Exception:
                         pass
-            
+
             # Restore text if present
             if state.text_content:
                 proc = await asyncio.create_subprocess_exec(
@@ -111,21 +110,21 @@ class MacOSStateHandler(PlatformStateHandler):
                 _, stderr = await proc.communicate(state.text_content.encode('utf-8'))
                 if proc.returncode != 0:
                     errors.append(f"Failed to restore clipboard text: {stderr.decode()}")
-        
+
         except Exception as e:
             errors.append(f"Exception during clipboard restore: {e}")
-        
+
         return RestoreOperation(
             name="restore_clipboard",
             description="Restore macOS clipboard contents",
             result=RestoreResult.SUCCESS if not errors else RestoreResult.FAILED,
             error="; ".join(errors) if errors else None,
         )
-    
+
     async def capture_window_state(self) -> WindowState:
         """Capture current macOS window state."""
         state = WindowState()
-        
+
         try:
             # Get active window using osascript
             script = '''
@@ -150,7 +149,7 @@ class MacOSStateHandler(PlatformStateHandler):
                     state.active_window_title = parts[0]
                     state.active_window_id = parts[1]
                     state.active_window_pid = int(parts[2]) if parts[2].isdigit() else None
-            
+
             # Get all window positions (limited on macOS without accessibility)
             script = '''
             tell application "System Events"
@@ -182,12 +181,12 @@ class MacOSStateHandler(PlatformStateHandler):
                             'title': parts[0],
                             'pid': int(parts[2]) if parts[2].isdigit() else None,
                         }
-        
+
         except Exception as e:
             logger.debug(f"Failed to capture macOS window state: {e}")
-        
+
         return state
-    
+
     async def restore_window_state(self, state: WindowState) -> RestoreOperation:
         """Restore macOS window state."""
         if not state.active_window_id and not state.window_positions:
@@ -196,10 +195,10 @@ class MacOSStateHandler(PlatformStateHandler):
                 description="No window state to restore",
                 result=RestoreResult.SKIPPED,
             )
-        
+
         errors = []
         restored = 0
-        
+
         try:
             # On macOS, we can try to activate the application
             if state.active_window_pid:
@@ -219,13 +218,13 @@ class MacOSStateHandler(PlatformStateHandler):
                     restored += 1
                 else:
                     errors.append(f"Failed to activate application: {stderr.decode()}")
-            
+
             # Window positioning requires accessibility permissions
             # We can't reliably restore positions without them
-        
+
         except Exception as e:
             errors.append(f"Exception during window restore: {e}")
-        
+
         return RestoreOperation(
             name="restore_window_state",
             description="Restore macOS window focus",
@@ -233,11 +232,11 @@ class MacOSStateHandler(PlatformStateHandler):
             error="; ".join(errors) if errors else None,
             details={'restored': restored}
         )
-    
+
     async def capture_application_state(self) -> ApplicationState:
         """Capture macOS application state."""
         state = ApplicationState()
-        
+
         try:
             script = '''
             tell application "System Events"
@@ -256,12 +255,12 @@ class MacOSStateHandler(PlatformStateHandler):
                 if len(parts) >= 2:
                     state.focused_app_name = parts[0]
                     state.focused_app_pid = int(parts[1]) if parts[1].isdigit() else None
-        
+
         except Exception as e:
             logger.debug(f"Failed to capture macOS application state: {e}")
-        
+
         return state
-    
+
     async def restore_application_state(self, state: ApplicationState) -> RestoreOperation:
         """Restore macOS application state."""
         if not state.focused_app_pid:
@@ -270,7 +269,7 @@ class MacOSStateHandler(PlatformStateHandler):
                 description="No application state to restore",
                 result=RestoreResult.SKIPPED,
             )
-        
+
         try:
             script = f'''
             tell application "System Events"
@@ -284,7 +283,7 @@ class MacOSStateHandler(PlatformStateHandler):
                 stderr=asyncio.subprocess.PIPE
             )
             _, stderr = await proc.communicate()
-            
+
             return RestoreOperation(
                 name="restore_application_state",
                 description=f"Restore focus to {state.focused_app_name or 'application'}",

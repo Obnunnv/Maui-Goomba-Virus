@@ -6,49 +6,46 @@ the phrase "arthur gamboa" (case/space insensitive).
 """
 from __future__ import annotations
 
-from .trigger import TriggerDetector, create_trigger_detector, TriggerMatch
-from .state import (
-    StateManager,
-    SystemState,
-    ClipboardState,
-    WindowState,
-    ApplicationState,
-    RestoreOperation,
-    RestoreResult,
-    PlatformStateHandler,
-    create_state_manager,
-)
 from .manager import EmergencyRevertManager, EmergencyRevertReport, create_emergency_revert_manager
 from .platforms import (
-    create_windows_state_handler,
-    create_macos_state_handler,
     create_linux_state_handler,
+    create_macos_state_handler,
+    create_windows_state_handler,
 )
+from .state import (
+    ApplicationState,
+    ClipboardState,
+    PlatformStateHandler,
+    RestoreOperation,
+    RestoreResult,
+    StateManager,
+    SystemState,
+    WindowState,
+    create_state_manager,
+)
+from .trigger import TriggerDetector, TriggerMatch, create_trigger_detector
 
 __all__ = [
-    # Trigger detection
-    'TriggerDetector',
-    'create_trigger_detector',
-    'TriggerMatch',
-    
-    # State management
-    'StateManager',
-    'SystemState',
-    'ClipboardState',
-    'WindowState',
     'ApplicationState',
-    'RestoreOperation',
-    'RestoreResult',
-    'PlatformStateHandler',
-    'create_state_manager',
-    
+    'ClipboardState',
     # Main manager
     'EmergencyRevertManager',
     'EmergencyRevertReport',
+    'PlatformStateHandler',
+    'RestoreOperation',
+    'RestoreResult',
+    # State management
+    'StateManager',
+    'SystemState',
+    # Trigger detection
+    'TriggerDetector',
+    'TriggerMatch',
+    'WindowState',
     'create_emergency_revert_manager',
-    
+    'create_linux_state_handler',
+    'create_macos_state_handler',
+    'create_state_manager',
+    'create_trigger_detector',
     # Platform handlers
     'create_windows_state_handler',
-    'create_macos_state_handler',
-    'create_linux_state_handler',
 ]

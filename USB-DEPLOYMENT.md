@@ -33,7 +33,7 @@ Use **Quit and stop MGV** to stop the service and restore the wallpaper. Use **U
 
 ## Read-only media and writable state
 
-The executable and image are embedded in the package. MGV does not write to the USB. One-file builds extract their runtime to the OS temporary directory, so that temporary directory must be writable. Before starting the desktop service, MGV copies the image bytes into its per-user data directory; the service can then keep running if the USB is removed. MGV also stores its lock, state, and wallpaper snapshot there (`%LOCALAPPDATA%\MGV` on Windows or `$XDG_DATA_HOME/mgv` on Linux/macOS, falling back to `~/.local/share/mgv`). If temporary or per-user data storage is unavailable, MGV reports a startup error and does not keep running.
+The executable and image are embedded in the package. MGV does not write to the USB. Since downloads are ZIPs, extract the package while the USB is writable before switching the drive to read-only; if the USB arrives already read-only, extract the ZIP to a writable location first. The extracted app can run from read-only media when the OS permits it. One-file builds extract their runtime to the OS temporary directory, so that temporary directory must be writable. Before starting the desktop service, MGV copies the image bytes into its per-user data directory; the service can then keep running if the USB is removed. MGV also stores its lock, state, and wallpaper snapshot there (`%LOCALAPPDATA%\MGV` on Windows or `$XDG_DATA_HOME/mgv` on Linux/macOS, falling back to `~/.local/share/mgv`). If temporary or per-user data storage is unavailable, MGV reports a startup error and does not keep running.
 
 The package's image is the provided PNG attachment, retained byte-for-byte as `mgv/assets/MGV.png`; the brief calls it `MGV.webp`, but the delivered attachment is PNG. Its SHA-256 is `46BA38B15C2A8EA0ED163C2C2F607BCEB10A346CE4AE32C2FD048A3249198D4A`.
 
@@ -51,3 +51,4 @@ The package's image is the provided PNG attachment, retained byte-for-byte as `m
 - [XDG Autostart specification: autostart after mounting](https://agx.pages.freedesktop.org/xdg-specs/autostart-spec/latest/ar01s03.html)
 - [KDE Plasma Device Notifier](https://docs.kde.org/stable_kf6/en/plasma-desktop/plasma-desktop/)
 - [Apple: add or remove login items](https://support.apple.com/en-euro/guide/mac-help/mh15189/27/mac/27)
+

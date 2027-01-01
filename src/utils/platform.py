@@ -2,7 +2,9 @@
 Platform detection utilities.
 """
 from __future__ import annotations
+
 import platform
+
 from ..core.types import Platform
 
 

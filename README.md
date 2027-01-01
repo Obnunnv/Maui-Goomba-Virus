@@ -10,17 +10,13 @@ A cross-platform desktop automation program that persistently distributes an ima
 
 ### Windows
 ```powershell
-irm https://raw.githubusercontent.com/yourusername/maui-goomba-virus/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Obnunnv/maui-goomba-virus/main/install.ps1 | iex
 ```
 
 ### Linux / macOS
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yourusername/maui-goomba-virus/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Obnunnv/maui-goomba-virus/main/install.sh | bash
 ```
-
-Or download and run manually:
-- **Windows**: Download `install.ps1`, right-click → "Run with PowerShell"
-- **Linux/macOS**: Download `install.sh`, run `bash install.sh`
 
 ---
 

@@ -2,43 +2,39 @@
 Windows-specific state capture and restoration for emergency revert.
 """
 from __future__ import annotations
-import asyncio
-import base64
-import json
-import tempfile
-from pathlib import Path
-from typing import Any, Dict, List, Optional
 
+import asyncio
+from typing import Any
+
+from ...clipboard.manager import ClipboardManager
 from ...core.types import Platform
 from ...platform_adapter.windows_adapter import WindowsAdapter
-from ...clipboard.manager import ClipboardManager
+from ...utils.logging import get_logger
 from ..state import (
-    PlatformStateHandler,
-    ClipboardState,
-    WindowState,
     ApplicationState,
+    ClipboardState,
+    PlatformStateHandler,
     RestoreOperation,
     RestoreResult,
+    WindowState,
 )
-from ...utils.logging import get_logger
-
 
 logger = get_logger(__name__)
 
 
 class WindowsStateHandler(PlatformStateHandler):
     """Windows implementation of platform state handler."""
-    
+
     def __init__(self, adapter: WindowsAdapter, clipboard: ClipboardManager):
         self._adapter = adapter
         self._clipboard = clipboard
-        self._saved_clipboard_text: Optional[str] = None
-        self._saved_window_positions: Dict[str, Dict[str, Any]] = {}
-    
+        self._saved_clipboard_text: str | None = None
+        self._saved_window_positions: dict[str, dict[str, Any]] = {}
+
     async def capture_clipboard_state(self) -> ClipboardState:
         """Capture current Windows clipboard state."""
         state = ClipboardState(platform=Platform.WINDOWS)
-        
+
         try:
             # Try to get image from clipboard
             image_data = await self._clipboard.get_image()
@@ -46,7 +42,7 @@ class WindowsStateHandler(PlatformStateHandler):
                 state.has_image = True
                 state.image_data = image_data
                 state.image_format = 'png'  # Windows clipboard returns PNG
-            
+
             # Try to get text from clipboard
             ps_script = '''
             Add-Type -AssemblyName System.Windows.Forms
@@ -65,12 +61,12 @@ class WindowsStateHandler(PlatformStateHandler):
                 if text:
                     state.text_content = text
                     self._saved_clipboard_text = text
-        
+
         except Exception as e:
             logger.debug(f"Failed to capture Windows clipboard state: {e}")
-        
+
         return state
-    
+
     async def restore_clipboard_state(self, state: ClipboardState) -> RestoreOperation:
         """Restore Windows clipboard state."""
         if not state.has_image and not state.text_content:
@@ -79,9 +75,9 @@ class WindowsStateHandler(PlatformStateHandler):
                 description="No clipboard state to restore",
                 result=RestoreResult.SKIPPED,
             )
-        
+
         errors = []
-        
+
         try:
             # Restore image if present
             if state.has_image and state.image_data:
@@ -91,7 +87,7 @@ class WindowsStateHandler(PlatformStateHandler):
                 )
                 if not success:
                     errors.append("Failed to restore clipboard image")
-            
+
             # Restore text if present
             if state.text_content:
                 ps_script = f'''
@@ -108,21 +104,21 @@ class WindowsStateHandler(PlatformStateHandler):
                 _, stderr = await proc.communicate()
                 if proc.returncode != 0:
                     errors.append(f"Failed to restore clipboard text: {stderr.decode()}")
-        
+
         except Exception as e:
             errors.append(f"Exception during clipboard restore: {e}")
-        
+
         return RestoreOperation(
             name="restore_clipboard",
             description="Restore Windows clipboard contents",
             result=RestoreResult.SUCCESS if not errors else RestoreResult.FAILED,
             error="; ".join(errors) if errors else None,
         )
-    
+
     async def capture_window_state(self) -> WindowState:
         """Capture current Windows window state."""
         state = WindowState()
-        
+
         try:
             # Get active window
             active = await self._adapter.get_active_window()
@@ -130,7 +126,7 @@ class WindowsStateHandler(PlatformStateHandler):
                 state.active_window_id = active.get('id')
                 state.active_window_title = active.get('title')
                 state.active_window_pid = active.get('pid')
-            
+
             # Get all visible windows and their positions
             windows = await self._adapter.list_windows()
             for w in windows:
@@ -141,13 +137,13 @@ class WindowsStateHandler(PlatformStateHandler):
                     if pos:
                         state.window_positions[win_id] = pos
                         self._saved_window_positions[win_id] = pos
-        
+
         except Exception as e:
             logger.debug(f"Failed to capture Windows window state: {e}")
-        
+
         return state
-    
-    async def _get_window_position(self, hwnd: str) -> Optional[Dict[str, Any]]:
+
+    async def _get_window_position(self, hwnd: str) -> dict[str, Any] | None:
         """Get window position and size."""
         ps_script = f'''
         Add-Type @"
@@ -186,7 +182,7 @@ class WindowsStateHandler(PlatformStateHandler):
         except Exception:
             pass
         return None
-    
+
     async def restore_window_state(self, state: WindowState) -> RestoreOperation:
         """Restore Windows window state."""
         if not state.active_window_id and not state.window_positions:
@@ -195,10 +191,10 @@ class WindowsStateHandler(PlatformStateHandler):
                 description="No window state to restore",
                 result=RestoreResult.SKIPPED,
             )
-        
+
         errors = []
         restored = 0
-        
+
         try:
             # Restore active window focus
             if state.active_window_id:
@@ -207,7 +203,7 @@ class WindowsStateHandler(PlatformStateHandler):
                     restored += 1
                 else:
                     errors.append("Failed to restore active window focus")
-            
+
             # Restore window positions
             for win_id, pos in state.window_positions.items():
                 try:
@@ -218,10 +214,10 @@ class WindowsStateHandler(PlatformStateHandler):
                         errors.append(f"Failed to restore position for window {win_id}")
                 except Exception as e:
                     errors.append(f"Window {win_id}: {e}")
-        
+
         except Exception as e:
             errors.append(f"Exception during window restore: {e}")
-        
+
         return RestoreOperation(
             name="restore_window_state",
             description=f"Restore window focus and {len(state.window_positions)} positions",
@@ -229,8 +225,8 @@ class WindowsStateHandler(PlatformStateHandler):
             error="; ".join(errors) if errors else None,
             details={'restored': restored, 'total': len(state.window_positions) + (1 if state.active_window_id else 0)}
         )
-    
-    async def _set_window_position(self, hwnd: str, pos: Dict[str, int]) -> bool:
+
+    async def _set_window_position(self, hwnd: str, pos: dict[str, int]) -> bool:
         """Set window position and size."""
         ps_script = f'''
         Add-Type @"
@@ -261,22 +257,22 @@ class WindowsStateHandler(PlatformStateHandler):
             return proc.returncode == 0 and b'OK' in stdout
         except Exception:
             return False
-    
+
     async def capture_application_state(self) -> ApplicationState:
         """Capture Windows application state."""
         state = ApplicationState()
-        
+
         try:
             active = await self._adapter.get_active_window()
             if active:
                 state.focused_app_pid = active.get('pid')
                 state.focused_app_name = active.get('title')
-        
+
         except Exception as e:
             logger.debug(f"Failed to capture Windows application state: {e}")
-        
+
         return state
-    
+
     async def restore_application_state(self, state: ApplicationState) -> RestoreOperation:
         """Restore Windows application state."""
         if not state.focused_app_pid:
@@ -285,7 +281,7 @@ class WindowsStateHandler(PlatformStateHandler):
                 description="No application state to restore",
                 result=RestoreResult.SKIPPED,
             )
-        
+
         # Try to restore focus to the previously focused application
         try:
             # Get windows and find one matching the PID
@@ -302,11 +298,11 @@ class WindowsStateHandler(PlatformStateHandler):
         except Exception as e:
             return RestoreOperation(
                 name="restore_application_state",
-                description=f"Restore focus to application",
+                description="Restore focus to application",
                 result=RestoreResult.FAILED,
                 error=str(e),
             )
-        
+
         return RestoreOperation(
             name="restore_application_state",
             description="Application not found or not running",

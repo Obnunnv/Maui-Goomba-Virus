@@ -1,12 +1,11 @@
-# Maui Goomba Virus (MGV)
+Maui Goomba Virus (MGV)
 
-A cross-platform desktop automation program that persistently distributes an image across your desktop - clipboard, applications, browsers, file system, notifications, and wallpaper.
+ 
 
 
 
----
 
-## Quick Install
+
 
 ### Windows
 ```powershell
@@ -23,12 +22,12 @@ curl -fsSL https://raw.githubusercontent.com/Obnunnv/maui-goomba-virus/main/inst
 ## What It Does
 
 Give MGV an image, and it will persistently place that image across your desktop:
-- 📋 **Clipboard** - Always ready to paste
-- 🪟 **Application Windows** - Pastes into editors, browsers, office apps, chat apps
-- 🌐 **Browser** - Opens new tabs with the image
-- 📁 **File System** - Saves copies to your Pictures folder
-- 🔔 **Notifications** - Desktop notifications with the image
-- 🖼️ **Wallpaper** - Sets as desktop background (opt-in)
+- Always ready to paste
+- Pastes into editors, browsers, office apps, chat apps
+- Opens new tabs with the image
+- Saves copies to your Pictures folder
+- Desktop notifications with the image
+- ets as desktop background (opt-in)
 
 ---
 

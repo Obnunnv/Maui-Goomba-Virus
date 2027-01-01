@@ -44,7 +44,7 @@ def main(archive_path: Path) -> None:
                             "icacls",
                             str(bundle),
                             "/deny",
-                            f"{readonly_identity}:(OI)(CI)(W)",
+                            f"{readonly_identity}:(CI)(W)",
                         ],
                         check=True,
                         capture_output=True,

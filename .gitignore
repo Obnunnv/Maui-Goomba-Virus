@@ -1,24 +1,7 @@
-# Python
 __pycache__/
 *.py[cod]
-*.egg-info/
+.pytest_cache/
+.venv/
 build/
 dist/
-.eggs/
-
-# Testing
-.pytest_cache/
-.coverage
-htmlcov/
-
-# Virtual environments
-.venv/
-venv/
-
-# IDE
-.idea/
-.vscode/
-
-# OS
-.DS_Store
-Thumbs.db
+*.egg-info/

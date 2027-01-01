@@ -69,7 +69,11 @@ jobs:
           & $mgv status
           & $mgv stop
           & $mgv uninstall
-          Start-Sleep -Seconds 15
-          if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'MGV')) {
+          $appHome = Join-Path $env:LOCALAPPDATA 'MGV'
+          for ($i = 0; $i -lt 40 -and (Test-Path -LiteralPath $appHome); $i++) {
+            Start-Sleep -Seconds 1
+          }
+          if (Test-Path -LiteralPath $appHome) {
+            Get-ChildItem -LiteralPath $appHome -Force -Recurse | Select-Object -ExpandProperty FullName | Write-Host
             throw 'MGV uninstall did not remove its private installation.'
           }

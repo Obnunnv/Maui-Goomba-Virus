@@ -1,0 +1,64 @@
+name: portable-builds
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            package: windows-x64
+          - runner: ubuntu-22.04
+            package: linux-x64
+          - runner: ubuntu-24.04-arm
+            package: linux-arm64
+          - runner: macos-26
+            package: macos-arm64
+            target_arch: arm64
+          - runner: macos-26-intel
+            package: macos-x64
+            target_arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install MGV and freezer
+        run: python -m pip install '.[build]'
+      - name: Exercise the periodic window, dismissal, and stop controls
+        run: python packaging/test_portable.py
+      - name: Build portable package
+        shell: bash
+        env:
+          MGV_TARGET_ARCH: ${{ matrix.target_arch }}
+        run: python packaging/build_portable.py
+      - name: Verify package includes the supplied image
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, zipfile
+          from pathlib import Path
+          package = Path('dist') / 'MGV-${{ matrix.package }}.zip'
+          with zipfile.ZipFile(package) as archive:
+              names = archive.namelist()
+              assert any(name.endswith('USB-DEPLOYMENT.txt') for name in names), f'instructions missing from {package}'
+              if 'linux-' in package.name:
+                  assert 'autorun.sh' in names, f'XDG confirmation-based launch suggestion missing from {package}'
+          image = Path('mgv/assets/MGV.png').read_bytes()
+          digest = hashlib.sha256(image).hexdigest().upper()
+          assert digest == '46BA38B15C2A8EA0ED163C2C2F607BCEB10A346CE4AE32C2FD048A3249198D4A', digest
+          print(f'{package}: frozen executable archive verified by the build script; source image SHA-256={digest}')
+          PY
+      - name: Launch the frozen app and verify clean stop
+        run: python packaging/smoke_frozen.py dist/MGV-${{ matrix.package }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MGV-${{ matrix.package }}
+          path: dist/MGV-${{ matrix.package }}.zip
+          if-no-files-found: error

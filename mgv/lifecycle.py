@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import signal
 import subprocess
@@ -51,6 +52,26 @@ def read_image(image: Path | str | None) -> tuple[Path, bytes, str]:
     if not data:
         raise ValueError("Image file is empty.")
     return path, data, image_mime(data)
+
+
+def _cache_frozen_image(path: Path, data: bytes, mime: str) -> Path:
+    """Copy image bytes into user data so a read-only USB is never needed again."""
+    extension = path.suffix.lower()
+    if extension not in {".png", ".jpg", ".jpeg", ".gif", ".bmp"}:
+        extension = {"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/bmp": ".bmp"}[mime]
+    digest = hashlib.sha256(data).hexdigest()
+    directory = app_home() / "images"
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{digest}{extension}"
+    if target.exists() and target.read_bytes() == data:
+        return target
+    temporary = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+    try:
+        temporary.write_bytes(data)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target
 
 
 @contextmanager
@@ -123,7 +144,10 @@ def _state_path() -> Path:
 
 def start_background(image: Path | str | None, *, visual_only: bool = False) -> tuple[bool, str]:
     home = app_home()
-    home.mkdir(parents=True, exist_ok=True)
+    try:
+        home.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return False, f"MGV cannot write its per-user data directory {home}: {exc}"
     # Serialize startup attempts while the service takes its own durable lock.
     with file_lock(home / "start.lock") as can_start:
         if not can_start:
@@ -132,14 +156,26 @@ def start_background(image: Path | str | None, *, visual_only: bool = False) -> 
             if not can_check:
                 return False, "MGV is already running."
         try:
-            selected, _, _ = read_image(image)
+            selected, image_data, mime = read_image(image)
         except (OSError, ValueError) as exc:
             return False, str(exc)
+        if getattr(sys, "frozen", False):
+            try:
+                selected = _cache_frozen_image(selected, image_data, mime)
+            except OSError as exc:
+                return False, f"MGV cannot prepare image data in {home}: {exc}"
 
         token = uuid.uuid4().hex
         stop_file = home / "stop.json"
         stop_file.unlink(missing_ok=True)
-        command = [sys.executable, "-m", "mgv", "_service", "--token", token, "--image", str(selected)]
+        if getattr(sys, "frozen", False):
+            # A frozen executable is also the service entry point. portable.main
+            # forwards this private argument to the regular CLI parser. Image
+            # bytes have already been copied to writable user data, so the
+            # service remains independent of the removable bundle's location.
+            command = [sys.executable, "_service", "--token", token, "--image", str(selected)]
+        else:
+            command = [sys.executable, "-m", "mgv", "_service", "--token", token, "--image", str(selected)]
         if visual_only:
             command.append("--visual-only")
         flags = 0
@@ -398,6 +434,7 @@ def run_service(
         except KeyboardInterrupt:
             pass
         finally:
+            restored_wallpaper = False
             try:
                 desktop.stop_overlay(overlay_process)
             except Exception as exc:
@@ -407,12 +444,17 @@ def run_service(
             except Exception as exc:
                 report_issue("clipboard cleanup", str(exc))
             try:
-                restored, detail = desktop.restore_wallpaper(snapshot, expected_path=selected)
-                if not restored and detail:
+                restored_wallpaper, detail = desktop.restore_wallpaper(snapshot, expected_path=selected)
+                if not restored_wallpaper and detail:
                     report_issue("wallpaper restore", detail)
             except Exception as exc:
                 report_issue("wallpaper restore", str(exc))
             finally:
+                if restored_wallpaper and getattr(sys, "frozen", False) and selected.parent == home / "images":
+                    try:
+                        selected.unlink(missing_ok=True)
+                    except OSError as exc:
+                        report_issue("cached image cleanup", str(exc))
                 current = _read_json(_state_path())
                 if current and current.get("token") == token:
                     _state_path().unlink(missing_ok=True)

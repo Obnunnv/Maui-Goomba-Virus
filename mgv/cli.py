@@ -34,7 +34,7 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("uninstall", help="stop MGV and remove the application")
     internal = commands.add_parser("_service", help=argparse.SUPPRESS)
     internal.add_argument("--token", required=True)
-    internal.add_argument("--image", required=True)
+    internal.add_argument("--image")
     internal.add_argument("--visual-only", action="store_true")
     return parser
 

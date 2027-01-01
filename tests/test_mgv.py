@@ -334,6 +334,32 @@ class MGVTests(unittest.TestCase):
             child.kill.assert_called_once()
             child.wait.assert_has_calls([unittest.mock.call(timeout=1.0), unittest.mock.call(timeout=2.0)])
 
+    def test_frozen_start_relaunches_the_bundle_and_uses_child_resource_path(self) -> None:
+        from mgv import lifecycle
+
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / "home"
+            child = Mock()
+            child.pid = 4321
+            child.poll.return_value = None
+            ready = {"token": "frozen-token", "ready": True, "warnings": []}
+            with patch.object(lifecycle, "app_home", return_value=home), \
+                 patch.object(lifecycle.sys, "frozen", True, create=True), \
+                 patch.object(lifecycle.sys, "executable", "C:/portable/MGV.exe"), \
+                 patch.object(lifecycle.uuid, "uuid4", return_value=SimpleNamespace(hex="frozen-token")), \
+                 patch.object(lifecycle.subprocess, "Popen", return_value=child) as popen, \
+                 patch.object(lifecycle, "_read_json", return_value=ready), \
+                 patch.object(lifecycle, "is_running", return_value=True):
+                started, _message = lifecycle.start_background(ROOT / "mgv" / "assets" / "MGV.png", visual_only=True)
+            self.assertTrue(started)
+            command = popen.call_args.args[0]
+            self.assertEqual(command[:3], ["C:/portable/MGV.exe", "_service", "--token"])
+            self.assertIn("--visual-only", command)
+            self.assertIn("--image", command)
+            cached = Path(command[command.index("--image") + 1])
+            self.assertEqual(cached.parent, home / "images")
+            self.assertEqual(hashlib.sha256(cached.read_bytes()).hexdigest().upper(), "46BA38B15C2A8EA0ED163C2C2F607BCEB10A346CE4AE32C2FD048A3249198D4A")
+
     def test_background_start_duplicate_status_stop_and_cleanup(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory) / "home"

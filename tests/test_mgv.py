@@ -312,7 +312,7 @@ class MGVTests(unittest.TestCase):
         self.assertIn("apt-get install -y xclip xdotool wl-clipboard", shell)
         self.assertIn("dnf install -y xclip xdotool wl-clipboard", shell)
         self.assertIn("--retry 3", shell)
-        self.assertIn("irm https://github.com/Obnunnv/Maui-Goomba-Virus/raw/master/install.ps1 | iex", readme)
+        self.assertIn("irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex", readme)
         self.assertIn("curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.sh | bash", readme)
 
     def test_startup_timeout_kills_child_process(self) -> None:

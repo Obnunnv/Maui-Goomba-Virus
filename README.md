@@ -12,8 +12,10 @@ curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/in
 
 Windows 10 or 11 (PowerShell):
 
+Open PowerShell, paste this one line, and press Enter:
+
 ```powershell
-irm https://github.com/Obnunnv/Maui-Goomba-Virus/raw/master/install.ps1 | iex
+irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex
 ```
 
 The single command downloads MGV and its private runtime, installs it, and starts it. At the next sign-in, Windows starts the visual-only desktop layer automatically. This logon mode does not modify the clipboard or send keystrokes. `mgv stop` stops MGV and removes the logon entry; installing it again enables logon startup.

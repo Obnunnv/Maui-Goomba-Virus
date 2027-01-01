@@ -1,6 +1,6 @@
 # MGV portable USB builds
 
-The portable build opens a small MGV control window, starts the existing visual-only desktop service, and shows the exact bundled MGV image immediately and at the selected interval. Only one image window can exist at a time. Closing an image dismisses that window; the next scheduled display can appear. The control window always has Pause, Stop MGV, and Quit controls. Quit stops the active MGV service and restores the previous wallpaper when MGV's wallpaper is still active.
+The portable build opens a small MGV control window, starts the existing visual-only desktop service, and shows the exact bundled MGV image immediately and at the selected interval. Only one image window can exist at a time. Closing an image dismisses that window; the next scheduled display can appear. The control window has Pause, Stop, Quit, and Uninstall controls. Quit stops the active MGV service and restores the previous wallpaper when MGV's wallpaper is still active.
 
 ## Build and download
 
@@ -26,6 +26,10 @@ MGV does not launch silently when a USB is inserted. Removable-media execution i
 - **macOS:** there is no general USB-volume auto-launch setting for third-party apps. Users open the mounted volume and launch `MGV.app`.
 
 The app can be added to login items only through an explicit user action on the computer. A removable-drive path is not registered at login because its mount location may change or the drive may not be present.
+
+## Stop and remove
+
+Use **Quit and stop MGV** to stop the service and restore the wallpaper. Use **Uninstall MGV and clean local data** to stop MGV and remove its per-user state from the computer; the button asks before deleting data. Then delete the extracted package from the USB drive when convenient. The USB package itself is never deleted by the uninstall button.
 
 ## Read-only media and writable state
 

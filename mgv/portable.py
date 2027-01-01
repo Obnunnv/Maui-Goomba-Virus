@@ -83,6 +83,7 @@ class PortableWindow(QWidget):
         self.popup: QDialog | None = None
         self.popup_hide_timer: QTimer | None = None
         self.paused = False
+        self.cleanup_requested = False
         self.status = QLabel("Starting MGV…")
         self.status.setWordWrap(True)
 
@@ -130,6 +131,9 @@ class PortableWindow(QWidget):
         quit_button = QPushButton("Quit and stop MGV")
         quit_button.clicked.connect(self.quit)
         layout.addWidget(quit_button)
+        uninstall_button = QPushButton("Uninstall MGV and clean local data")
+        uninstall_button.clicked.connect(self.request_uninstall)
+        layout.addWidget(uninstall_button)
 
         self.cycle_timer = QTimer(self)
         self.cycle = ImageCycle(self.cycle_timer, self.show_image, int(self.interval.currentData()))
@@ -195,6 +199,26 @@ class PortableWindow(QWidget):
     def quit(self) -> None:
         self.close()
 
+    def request_uninstall(self) -> None:
+        answer = QMessageBox.question(
+            self,
+            "Uninstall MGV",
+            "Stop MGV and remove its per-user runtime data from this computer? The USB copy will remain on the drive.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        if is_running():
+            stopped, message = stop_background()
+            self.status.setText(message)
+            if not stopped and is_running():
+                QMessageBox.critical(self, "MGV did not stop", message)
+                return
+        self.cycle.pause()
+        self.cleanup_requested = True
+        self.close()
+
     def closeEvent(self, event: object) -> None:
         self.cycle.pause()
         if self.popup is not None:
@@ -228,7 +252,15 @@ def run_portable() -> int:
             smoke_seconds = os.environ.get("MGV_PORTABLE_SMOKE_SECONDS", "")
             if smoke_seconds.isdigit() and int(smoke_seconds) > 0:
                 QTimer.singleShot(int(smoke_seconds) * 1000, window.close)
-            return app.exec()
+            result = app.exec()
+            cleanup_requested = window.cleanup_requested
+        if cleanup_requested:
+            if getattr(sys, "frozen", False) and sys.stdout is None:
+                sys.stdout = open(os.devnull, "w", encoding="utf-8")
+            if getattr(sys, "frozen", False) and sys.stderr is None:
+                sys.stderr = open(os.devnull, "w", encoding="utf-8")
+            return cli.main(["uninstall"])
+        return result
     except OSError as exc:
         QMessageBox.critical(None, "MGV cannot use this computer", f"MGV could not create its user data: {exc}")
         return 1

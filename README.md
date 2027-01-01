@@ -2,7 +2,7 @@
 
 MGV makes its supplied Goomba image the center of a branded desktop scene. On Windows, a lightweight panel sits on the desktop layer behind icons and ordinary app windows; changing the wallpaper does not hide the panel. MGV also sets the wallpaper and keeps its bundled image ready for the clipboard. A normal `mgv start` pastes into the active app every 10 seconds, preserving the original behavior.
 
-The portable USB app provides a small control window and repeats the image display at a user-selected interval. It is manually launched and has visible Pause, Stop, and Quit controls. Closing an image window dismisses it until the next scheduled appearance. USB insertion does not silently start the program.
+The portable USB app provides a small control window and repeats the image display at a user-selected interval. It is manually launched and has visible Pause, Stop, Quit, and Uninstall controls. Closing an image window dismisses it until the next scheduled appearance. USB insertion does not silently start the program.
 
 ## Install
 

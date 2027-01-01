@@ -1,6 +1,6 @@
 # MGV
 
-MGV puts one image on the desktop and clipboard, then pastes it into the active app every 10 seconds. Press `Ctrl+C` in the foreground, or run `mgv stop`, to stop it and restore the previous wallpaper.
+MGV makes its supplied Goomba image the center of a branded desktop scene. On Windows, a lightweight panel sits on the desktop layer behind icons and ordinary app windows; changing the wallpaper does not hide the panel. MGV also sets the wallpaper and keeps its bundled image ready for the clipboard. A normal `mgv start` pastes into the active app every 10 seconds, preserving the original behavior.
 
 ## Install
 
@@ -10,13 +10,13 @@ Linux and macOS:
 curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.sh | bash
 ```
 
-Windows PowerShell:
+Windows 10 or 11 (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex
+irm https://github.com/Obnunnv/Maui-Goomba-Virus/raw/master/install.ps1 | iex
 ```
 
-The installer gets a private Python runtime, installs the required desktop helpers on Debian/Ubuntu or Fedora, and starts MGV. No Python setup or boot/login registration is needed.
+The single command downloads MGV and its private runtime, installs it, and starts it. At the next sign-in, Windows starts the visual-only desktop layer automatically. This logon mode does not modify the clipboard or send keystrokes. `mgv stop` stops MGV and removes the logon entry; installing it again enables logon startup.
 
 ## Use
 
@@ -30,6 +30,10 @@ mgv uninstall
 
 `mgv` runs in the foreground and stops with `Ctrl+C`. `mgv start` runs in the background. Without `--image`, MGV uses its bundled image.
 
+Use `mgv start --visual-only` for the desktop scene without clipboard changes or repeated paste input. `mgv stop` removes the MGV logon entry as well as stopping the current instance. `mgv uninstall` removes the startup entry and the private installation.
+
 Windows and macOS use their built-in desktop tools. Linux supports GNOME wallpaper, X11 paste, and X11 or Wayland clipboard; Wayland global paste is disabled because desktops do not provide a reliable common interface. On macOS, macOS may ask for Accessibility permission before paste can be sent. Other Linux desktops report wallpaper controls as unavailable.
 
-CI runs the test suite on Ubuntu, macOS, and Windows, and smoke-tests install, reinstall, status, stop, and uninstall through the published one-command installers. Those installer checks use MGV's no-op test mode; native desktop behavior is covered by mocked platform tests. The local Windows run also used mocked desktop APIs.
+The image bundled in `mgv/assets/MGV.png` is the supplied attachment, byte-for-byte (SHA-256 `46ba38b15c2a8ea0ed163c2c2f607bce10a346ce4ae32c2fd048a3249198d4a`). The desktop panel uses Windows Forms and the built-in Windows PowerShell runtime. On multi-monitor systems it spans the virtual desktop. The panel is behind desktop icons and normal windows; it does not cover open apps. Logon startup is per-user and can be removed with `mgv stop` or `mgv uninstall`.
+
+CI runs tests on Ubuntu, macOS, and Windows, and smoke-tests install, reinstall, status, stop, and uninstall. Installer smoke tests use the no-op desktop test mode, so they verify packaging and lifecycle rather than the visible Windows composition. Native APIs have unit coverage; an interactive desktop check is still needed to verify exact overlay placement on each Windows shell or multi-monitor layout.

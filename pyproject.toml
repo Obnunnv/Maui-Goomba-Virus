@@ -16,7 +16,7 @@ dependencies = []
 mgv = "mgv.cli:main"
 
 [tool.setuptools.package-data]
-mgv = ["assets/*.png"]
+mgv = ["assets/*.png", "assets/*.ps1"]
 
 [tool.setuptools.packages.find]
 include = ["mgv*"]

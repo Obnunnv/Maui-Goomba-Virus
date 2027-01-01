@@ -19,6 +19,11 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
+      - name: Verify installed wheel bundles the image and Windows overlay
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps --wheel-dir wheel .
+          python -c "import glob,zipfile; p=glob.glob('wheel/*.whl')[0]; z=zipfile.ZipFile(p); n=z.namelist(); assert any(x.endswith('/assets/MGV.png') for x in n); assert any(x.endswith('/assets/desktop_overlay.ps1') for x in n); print('Bundled image and overlay found in wheel')"
       - name: Check installer syntax (Linux and macOS)
         if: runner.os != 'Windows'
         run: bash -n install.sh
@@ -29,6 +34,9 @@ jobs:
           $tokens = $null
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile('install.ps1', [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { throw ($errors | Out-String) }
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('mgv/assets/desktop_overlay.ps1', [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { throw ($errors | Out-String) }
 
   installer-smoke:
@@ -65,8 +73,22 @@ jobs:
           Invoke-RestMethod $installerUrl | Invoke-Expression
           $mgv = Join-Path $env:LOCALAPPDATA 'MGV\bin\mgv.exe'
           & $mgv status
+          $runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $startup = (Get-ItemProperty -Path $runPath -Name MGV -ErrorAction Stop).MGV
+          $expectedStartup = '"' + $mgv + '" start --visual-only'
+          if ($startup -ne $expectedStartup) { throw "Unexpected MGV logon command: $startup" }
           Invoke-RestMethod $installerUrl | Invoke-Expression
           & $mgv status
+          $startup = (Get-ItemProperty -Path $runPath -Name MGV -ErrorAction Stop).MGV
+          if ($startup -ne $expectedStartup) { throw 'Reinstall changed the MGV logon command.' }
+          & $mgv stop
+          if (Get-ItemPropertyValue -Path $runPath -Name MGV -ErrorAction SilentlyContinue) {
+            throw 'MGV stop did not remove its logon entry.'
+          }
+          & $mgv start --visual-only
+          $statePath = Join-Path $env:LOCALAPPDATA 'MGV\state.json'
+          $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
+          if (-not $state.visual_only) { throw 'Visual-only startup changed the mode or did not start.' }
           & $mgv stop
           & $mgv uninstall
           $appHome = Join-Path $env:LOCALAPPDATA 'MGV'

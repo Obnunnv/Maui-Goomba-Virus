@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -136,6 +137,65 @@ class Desktop:
         except (OSError, ValueError, SyntaxError, subprocess.TimeoutExpired):
             return None
 
+    def start_overlay(self, path: Path) -> tuple[subprocess.Popen[bytes] | None, str]:
+        """Start the Windows desktop identity layer behind desktop icons."""
+        if self.system != "windows":
+            return None, ""
+        powershell = shutil.which("powershell.exe")
+        script = Path(__file__).with_name("assets") / "desktop_overlay.ps1"
+        if not powershell or not script.is_file():
+            return None, "Windows desktop overlay resources are unavailable."
+        ready_path = Path(tempfile.gettempdir()) / f"mgv-overlay-{os.getpid()}-{time.time_ns()}.ready"
+        command = [
+            powershell,
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-STA",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(script),
+            "-ImagePath",
+            str(path.resolve()),
+            "-ReadyPath",
+            str(ready_path),
+        ]
+        try:
+            process = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            deadline = time.monotonic() + 5.0
+            while time.monotonic() < deadline:
+                if ready_path.is_file() and ready_path.read_text(encoding="utf-8") == "attached" and process.poll() is None:
+                    return process, ""
+                if process.poll() is not None:
+                    return None, "The Windows desktop overlay exited during startup."
+                time.sleep(0.1)
+            self.stop_overlay(process)
+            detail = ready_path.read_text(encoding="utf-8") if ready_path.is_file() else "no readiness signal"
+            return None, f"The Windows desktop overlay could not attach to Explorer's desktop layer ({detail})."
+        except (OSError, subprocess.SubprocessError) as exc:
+            return None, str(exc)
+        finally:
+            ready_path.unlink(missing_ok=True)
+
+    @staticmethod
+    def stop_overlay(process: subprocess.Popen[bytes] | None) -> None:
+        if process is None or process.poll() is not None:
+            return
+        process.terminate()
+        try:
+            process.wait(timeout=2.0)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=2.0)
+
     def set_wallpaper(self, path: Path) -> tuple[bool, str]:
         if self.system == "windows":
             ok = bool(_system_parameters_info()(0x0014, 0, ctypes.cast(ctypes.c_wchar_p(str(path)), ctypes.c_void_p), 0x0001 | 0x0002))
@@ -156,10 +216,20 @@ class Desktop:
                 return False, str(exc)
         return False, self.wallpaper_support()[1]
 
-    def restore_wallpaper(self, snapshot: dict[str, Any] | None) -> tuple[bool, str]:
+    def restore_wallpaper(
+        self, snapshot: dict[str, Any] | None, *, expected_path: Path | None = None
+    ) -> tuple[bool, str]:
         if not snapshot or not snapshot.get("path") and not snapshot.get("picture-uri"):
             return True, ""
         if self.system == "windows":
+            if expected_path is not None:
+                current = self.wallpaper_snapshot()
+                if not current or not current.get("path"):
+                    return True, ""
+                if os.path.normcase(os.path.abspath(str(current["path"]))) != os.path.normcase(
+                    os.path.abspath(str(expected_path))
+                ):
+                    return True, ""
             path = str(snapshot["path"])
             ok = bool(_system_parameters_info()(0x0014, 0, ctypes.cast(ctypes.c_wchar_p(path), ctypes.c_void_p), 0x0001 | 0x0002))
             return ok, "Could not restore the previous wallpaper." if not ok else ""

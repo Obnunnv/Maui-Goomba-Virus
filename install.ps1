@@ -60,8 +60,12 @@ try {
     $mgv = Join-Path $binDir 'mgv.exe'
     & $mgv start
     if ($LASTEXITCODE -ne 0) { throw 'MGV installed, but the background process did not start.' }
+    $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    New-Item -Path $runKey -Force | Out-Null
+    $startupCommand = '"' + $mgv + '" start --visual-only'
+    New-ItemProperty -Path $runKey -Name 'MGV' -Value $startupCommand -PropertyType String -Force | Out-Null
     & $mgv status
-    Write-Host 'MGV installed and started. Use mgv, mgv stop, mgv status, or mgv uninstall.' -ForegroundColor Green
+    Write-Host 'MGV installed. It starts visually at sign-in. Use mgv, mgv stop, mgv status, or mgv uninstall.' -ForegroundColor Green
 }
 catch {
     throw "MGV install failed: $($_.Exception.Message) Run the installer again to retry."

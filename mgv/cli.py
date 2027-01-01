@@ -24,13 +24,39 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command")
     start = commands.add_parser("start", help="start MGV in the background")
     start.add_argument("--image", "-i", help="image file (PNG, JPEG, GIF, or BMP)")
+    start.add_argument(
+        "--visual-only",
+        action="store_true",
+        help="show the MGV desktop identity without changing the clipboard or sending paste input",
+    )
     commands.add_parser("stop", help="stop MGV immediately")
     commands.add_parser("status", help="show whether MGV is running")
     commands.add_parser("uninstall", help="stop MGV and remove the application")
     internal = commands.add_parser("_service", help=argparse.SUPPRESS)
     internal.add_argument("--token", required=True)
     internal.add_argument("--image", required=True)
+    internal.add_argument("--visual-only", action="store_true")
     return parser
+
+
+def _remove_login_startup() -> None:
+    if os.name != "nt":
+        return
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Run",
+            0,
+            winreg.KEY_SET_VALUE,
+        ) as key:
+            try:
+                winreg.DeleteValue(key, "MGV")
+            except FileNotFoundError:
+                pass
+    except OSError:
+        pass
 
 
 def _remove_path_entry(entry: Path) -> None:
@@ -77,6 +103,7 @@ def _remove_path_entry(entry: Path) -> None:
 
 def _uninstall() -> int:
     home = app_home()
+    _remove_login_startup()
     if is_running():
         stopped, message = stop_background()
         print(message)
@@ -141,17 +168,18 @@ def main(argv: list[str] | None = None) -> int:
     command = args.command
 
     if command == "_service":
-        return run_service(args.image, args.token, foreground=False)
+        return run_service(args.image, args.token, foreground=False, visual_only=args.visual_only)
     if command == "start":
         try:
             read_image(args.image)
         except (OSError, ValueError) as exc:
             print(f"MGV: {exc}", file=sys.stderr)
             return 2
-        started, message = start_background(args.image)
+        started, message = start_background(args.image, visual_only=args.visual_only)
         print(message)
         return 0 if started else (0 if "already running" in message else 1)
     if command == "stop":
+        _remove_login_startup()
         stopped, message = stop_background()
         print(message)
         return 0 if stopped else 1
@@ -160,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
             print("MGV is running.")
             try:
                 state = json.loads((app_home() / "state.json").read_text(encoding="utf-8"))
+                if state.get("visual_only") is True:
+                    print("MGV mode: visual only.")
                 for warning in state.get("warnings", []):
                     print(f"MGV: {warning}")
             except (OSError, ValueError, AttributeError):

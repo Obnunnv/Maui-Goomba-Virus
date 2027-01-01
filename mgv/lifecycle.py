@@ -34,7 +34,7 @@ def app_home() -> Path:
 
 
 def default_image() -> Path:
-    return Path(__file__).with_name("assets") / "default.png"
+    return Path(__file__).with_name("assets") / "MGV.png"
 
 
 def read_image(image: Path | str | None) -> tuple[Path, bytes, str]:
@@ -121,7 +121,7 @@ def _state_path() -> Path:
     return app_home() / "state.json"
 
 
-def start_background(image: Path | str | None) -> tuple[bool, str]:
+def start_background(image: Path | str | None, *, visual_only: bool = False) -> tuple[bool, str]:
     home = app_home()
     home.mkdir(parents=True, exist_ok=True)
     # Serialize startup attempts while the service takes its own durable lock.
@@ -140,6 +140,8 @@ def start_background(image: Path | str | None) -> tuple[bool, str]:
         stop_file = home / "stop.json"
         stop_file.unlink(missing_ok=True)
         command = [sys.executable, "-m", "mgv", "_service", "--token", token, "--image", str(selected)]
+        if visual_only:
+            command.append("--visual-only")
         flags = 0
         if os.name == "nt":
             flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
@@ -203,7 +205,9 @@ def stop_background() -> tuple[bool, str]:
     return False, "MGV did not stop within 8 seconds; its desktop operation may be waiting on the operating system."
 
 
-def run_service(image: Path | str | None, token: str, *, foreground: bool) -> int:
+def run_service(
+    image: Path | str | None, token: str, *, foreground: bool, visual_only: bool = False
+) -> int:
     home = app_home()
     home.mkdir(parents=True, exist_ok=True)
     with file_lock(home / "service.lock") as acquired:
@@ -226,6 +230,7 @@ def run_service(image: Path | str | None, token: str, *, foreground: bool) -> in
             "image": str(selected),
             "started": time.time(),
             "ready": False,
+            "visual_only": visual_only,
             "warnings": [],
         }
         _write_json(_state_path(), state)
@@ -241,8 +246,16 @@ def run_service(image: Path | str | None, token: str, *, foreground: bool) -> in
                 def set_wallpaper(self, path: Path) -> tuple[bool, str]:
                     return True, ""
 
-                def restore_wallpaper(self, snapshot: dict[str, object] | None) -> tuple[bool, str]:
+                def restore_wallpaper(
+                    self, snapshot: dict[str, object] | None, *, expected_path: Path | None = None
+                ) -> tuple[bool, str]:
                     return True, ""
+
+                def start_overlay(self, _path: Path) -> tuple[None, str]:
+                    return None, ""
+
+                def stop_overlay(self, _process: object) -> None:
+                    return None
 
                 def clipboard_support(self) -> tuple[bool, str]:
                     return True, ""
@@ -284,6 +297,7 @@ def run_service(image: Path | str | None, token: str, *, foreground: bool) -> in
                 _write_json(_state_path(), state)
             print(f"MGV: {warning}", file=sys.stderr)
 
+        overlay_process: subprocess.Popen[bytes] | None = None
         try:
             snapshot = desktop.wallpaper_snapshot()
         except Exception as exc:
@@ -301,28 +315,43 @@ def run_service(image: Path | str | None, token: str, *, foreground: bool) -> in
             report_issue("wallpaper", str(exc))
 
         try:
-            supports_clipboard, why = desktop.clipboard_support()
-            if supports_clipboard and not stop_requested():
-                ok, detail = desktop.set_clipboard(selected, data, mime)
-                if not ok:
-                    supports_clipboard = False
-                    report_issue("clipboard", detail or why)
-            elif not supports_clipboard:
-                report_issue("clipboard disabled", why)
+            overlay_process, detail = desktop.start_overlay(selected)
+            if detail:
+                report_issue("desktop overlay", detail)
         except Exception as exc:
-            supports_clipboard = False
-            report_issue("clipboard", str(exc))
+            report_issue("desktop overlay", str(exc))
 
-        try:
-            supports_paste, paste_reason = desktop.paste_support()
-            if not supports_paste:
+        supports_clipboard = False
+        if not visual_only:
+            try:
+                supports_clipboard, why = desktop.clipboard_support()
+                if supports_clipboard and not stop_requested():
+                    ok, detail = desktop.set_clipboard(selected, data, mime)
+                    if not ok:
+                        supports_clipboard = False
+                        report_issue("clipboard", detail or why)
+                elif not supports_clipboard:
+                    report_issue("clipboard disabled", why)
+            except Exception as exc:
+                supports_clipboard = False
+                report_issue("clipboard", str(exc))
+
+        supports_paste = False
+        paste_reason = "Visual-only mode leaves normal input untouched."
+        if not visual_only:
+            try:
+                supports_paste, paste_reason = desktop.paste_support()
+                if not supports_paste:
+                    report_issue("paste disabled", paste_reason)
+            except Exception as exc:
+                supports_paste, paste_reason = False, str(exc)
                 report_issue("paste disabled", paste_reason)
-        except Exception as exc:
-            supports_paste, paste_reason = False, str(exc)
-            report_issue("paste disabled", paste_reason)
         if foreground:
             print("MGV is running. Press Ctrl+C to stop.")
-            print("Wallpaper and clipboard actions start now; paste repeats every 10 seconds.")
+            if visual_only:
+                print("Visual-only mode is active; normal app input is untouched.")
+            else:
+                print("Wallpaper and clipboard actions start now; paste repeats every 10 seconds.")
             if not supports_paste:
                 print(f"MGV: continuous paste unavailable: {paste_reason}")
 
@@ -332,6 +361,7 @@ def run_service(image: Path | str | None, token: str, *, foreground: bool) -> in
         last_clipboard = time.monotonic()
         last_paste = time.monotonic()
         next_paste = last_paste + PASTE_SECONDS
+        next_overlay_check = time.monotonic() + 5.0
         try:
             while not stop_event.is_set():
                 if stop_requested():
@@ -355,16 +385,29 @@ def run_service(image: Path | str | None, token: str, *, foreground: bool) -> in
                         supports_paste = False
                         report_issue("paste", detail)
                     next_paste = now + PASTE_SECONDS
+                if getattr(desktop, "system", "") == "windows" and overlay_process is not None and now >= next_overlay_check:
+                    if overlay_process.poll() is not None:
+                        try:
+                            overlay_process, detail = desktop.start_overlay(selected)
+                            if detail:
+                                report_issue("desktop overlay", detail)
+                        except Exception as exc:
+                            report_issue("desktop overlay", str(exc))
+                    next_overlay_check = now + 5.0
                 stop_event.wait(POLL_SECONDS)
         except KeyboardInterrupt:
             pass
         finally:
             try:
+                desktop.stop_overlay(overlay_process)
+            except Exception as exc:
+                report_issue("desktop overlay cleanup", str(exc))
+            try:
                 desktop.stop_clipboard_owner()
             except Exception as exc:
                 report_issue("clipboard cleanup", str(exc))
             try:
-                restored, detail = desktop.restore_wallpaper(snapshot)
+                restored, detail = desktop.restore_wallpaper(snapshot, expected_path=selected)
                 if not restored and detail:
                     report_issue("wallpaper restore", detail)
             except Exception as exc:

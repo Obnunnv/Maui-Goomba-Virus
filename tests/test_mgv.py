@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import ctypes
 import io
+import hashlib
 import os
 import signal
 import subprocess
@@ -46,7 +47,8 @@ def run_cli(home: Path, *args: str, timeout: float = 10) -> subprocess.Completed
 class MGVTests(unittest.TestCase):
     def test_bundled_image_is_valid(self) -> None:
         path, data, mime = read_image(None)
-        self.assertEqual(path.name, "default.png")
+        self.assertEqual(path.name, "MGV.png")
+        self.assertEqual(hashlib.sha256(data).hexdigest().upper(), "46BA38B15C2A8EA0ED163C2C2F607BCEB10A346CE4AE32C2FD048A3249198D4A")
         self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(mime, "image/png")
 
@@ -94,6 +96,46 @@ class MGVTests(unittest.TestCase):
             self.assertEqual(desktop.set_wallpaper(Path("C:\\new.png")), (True, ""))
             self.assertEqual(desktop.restore_wallpaper(snapshot), (True, ""))
         self.assertEqual(user32.SystemParametersInfoW.call_count, 3)
+
+    def test_windows_stop_does_not_replace_a_wallpaper_the_user_changed(self) -> None:
+        desktop = Desktop()
+        desktop.system = "windows"
+        user32 = Mock()
+        with patch.object(platforms.ctypes, "windll", SimpleNamespace(user32=user32), create=True), \
+             patch.object(desktop, "wallpaper_snapshot", return_value={"path": "C:\\user-wallpaper.png"}):
+            self.assertEqual(
+                desktop.restore_wallpaper(
+                    {"path": "C:\\before-mgv.png"}, expected_path=Path("C:\\MGV.png")
+                ),
+                (True, ""),
+            )
+        user32.SystemParametersInfoW.assert_not_called()
+
+    def test_windows_overlay_uses_bundled_script_and_stops_cleanly(self) -> None:
+        desktop = Desktop()
+        desktop.system = "windows"
+        process = Mock()
+        process.poll.return_value = None
+        def launch_overlay(command, **_kwargs):
+            Path(command[command.index("-ReadyPath") + 1]).write_text("attached", encoding="utf-8")
+            return process
+        with patch.object(platforms.shutil, "which", return_value="powershell.exe"), \
+             patch.object(platforms.subprocess, "Popen", side_effect=launch_overlay) as popen, \
+             patch.object(platforms.time, "sleep"):
+            started, reason = desktop.start_overlay(ROOT / "mgv" / "assets" / "MGV.png")
+        self.assertEqual(started, process)
+        self.assertEqual(reason, "")
+        command = popen.call_args.args[0]
+        self.assertIn("-STA", command)
+        self.assertEqual(command[command.index("-File") + 1], str(ROOT / "mgv" / "assets" / "desktop_overlay.ps1"))
+        self.assertEqual(
+            command[command.index("-ImagePath") + 1],
+            str(ROOT / "mgv" / "assets" / "MGV.png"),
+        )
+        self.assertEqual(command[-2], "-ReadyPath")
+        desktop.stop_overlay(process)
+        process.terminate.assert_called_once()
+        process.wait.assert_called_once_with(timeout=2.0)
 
     def test_windows_clipboard_uses_sta_powershell_without_interpolation(self) -> None:
         desktop = Desktop()
@@ -253,6 +295,7 @@ class MGVTests(unittest.TestCase):
     def test_installers_pin_repository_install_dependencies_and_launch(self) -> None:
         shell = (ROOT / "install.sh").read_text(encoding="utf-8")
         powershell = (ROOT / "install.ps1").read_text(encoding="utf-8")
+        overlay = (ROOT / "mgv" / "assets" / "desktop_overlay.ps1").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for content in (shell, powershell):
             self.assertIn("Obnunnv", content)
@@ -262,10 +305,14 @@ class MGVTests(unittest.TestCase):
             self.assertIn("tool install --python 3.12 --force", content)
         self.assertIn('"$HOME/.local/bin/mgv" start', shell)
         self.assertIn("& $mgv start", powershell)
+        self.assertIn("start --visual-only", powershell)
+        self.assertIn("WorkerW", overlay)
+        self.assertIn("MGV.png", (ROOT / "mgv" / "lifecycle.py").read_text(encoding="utf-8"))
+        self.assertNotIn("C:\\Users\\", overlay)
         self.assertIn("apt-get install -y xclip xdotool wl-clipboard", shell)
         self.assertIn("dnf install -y xclip xdotool wl-clipboard", shell)
         self.assertIn("--retry 3", shell)
-        self.assertIn("irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex", readme)
+        self.assertIn("irm https://github.com/Obnunnv/Maui-Goomba-Virus/raw/master/install.ps1 | iex", readme)
         self.assertIn("curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.sh | bash", readme)
 
     def test_startup_timeout_kills_child_process(self) -> None:
@@ -280,7 +327,7 @@ class MGVTests(unittest.TestCase):
             with patch.object(lifecycle, "app_home", return_value=home), \
                  patch.object(lifecycle.subprocess, "Popen", return_value=child), \
                  patch.object(lifecycle.time, "monotonic", side_effect=[0, 11]):
-                started, message = lifecycle.start_background(ROOT / "mgv" / "assets" / "default.png")
+                started, message = lifecycle.start_background(ROOT / "mgv" / "assets" / "MGV.png")
             self.assertFalse(started)
             self.assertIn("did not finish starting", message)
             child.terminate.assert_called_once()
@@ -290,7 +337,7 @@ class MGVTests(unittest.TestCase):
     def test_background_start_duplicate_status_stop_and_cleanup(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory) / "home"
-            image = ROOT / "mgv" / "assets" / "default.png"
+            image = ROOT / "mgv" / "assets" / "MGV.png"
             started = run_cli(home, "start", "--image", str(image))
             self.assertEqual(started.returncode, 0, started.stderr)
             self.assertIn("started", started.stdout.lower())
@@ -314,6 +361,13 @@ class MGVTests(unittest.TestCase):
             self.assertFalse((home / "state.json").exists())
             self.assertEqual(run_cli(home, "status").returncode, 1)
 
+            visual = run_cli(home, "start", "--visual-only")
+            self.assertEqual(visual.returncode, 0, visual.stdout + visual.stderr)
+            state = json.loads((home / "state.json").read_text(encoding="utf-8"))
+            self.assertTrue(state["visual_only"])
+            self.assertIn("visual only", run_cli(home, "status").stdout.lower())
+            self.assertEqual(run_cli(home, "stop").returncode, 0)
+
     def test_service_stop_cancels_future_pastes_and_restores_state(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory) / "home"
@@ -331,9 +385,15 @@ class MGVTests(unittest.TestCase):
                 def set_wallpaper(self, _path):
                     return True, ""
 
-                def restore_wallpaper(self, _snapshot):
+                def restore_wallpaper(self, _snapshot, *, expected_path=None):
                     calls["restore"] += 1
                     return True, ""
+
+                def start_overlay(self, _path):
+                    return None, ""
+
+                def stop_overlay(self, _process):
+                    return None
 
                 def clipboard_support(self):
                     return True, ""
@@ -375,6 +435,71 @@ class MGVTests(unittest.TestCase):
             self.assertEqual(calls["cleanup"], 1)
             self.assertFalse((home / "state.json").exists())
             self.assertFalse((home / "stop.json").exists())
+
+    def test_visual_only_service_skips_clipboard_and_paste(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / "home"
+            ready = threading.Event()
+            calls = {"clipboard": 0, "paste": 0, "overlay_start": 0, "overlay_stop": 0}
+
+            class VisualDesktop:
+                def wallpaper_snapshot(self):
+                    return {"path": "original"}
+
+                def wallpaper_support(self):
+                    return True, ""
+
+                def set_wallpaper(self, _path):
+                    return True, ""
+
+                def restore_wallpaper(self, _snapshot, *, expected_path=None):
+                    return True, ""
+
+                def start_overlay(self, _path):
+                    calls["overlay_start"] += 1
+                    ready.set()
+                    return object(), ""
+
+                def stop_overlay(self, _process):
+                    calls["overlay_stop"] += 1
+
+                def clipboard_support(self):
+                    calls["clipboard"] += 1
+                    return True, ""
+
+                def set_clipboard(self, *_args):
+                    calls["clipboard"] += 1
+                    return True, ""
+
+                def paste_support(self):
+                    calls["paste"] += 1
+                    return True, ""
+
+                def paste(self):
+                    calls["paste"] += 1
+                    return True, ""
+
+                def stop_clipboard_owner(self):
+                    return None
+
+            result: list[int] = []
+            with patch("mgv.lifecycle.app_home", return_value=home), \
+                 patch("mgv.lifecycle.Desktop", return_value=VisualDesktop()):
+                worker = threading.Thread(
+                    target=lambda: result.append(
+                        run_service(None, "visual-token", foreground=False, visual_only=True)
+                    )
+                )
+                worker.start()
+                self.assertTrue(ready.wait(timeout=2))
+                deadline = time.monotonic() + 2
+                while not (home / "state.json").exists() and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                (home / "stop.json").write_text(json.dumps({"token": "visual-token"}), encoding="utf-8")
+                worker.join(timeout=2)
+                self.assertFalse(worker.is_alive())
+            self.assertEqual(result, [0])
+            self.assertEqual(calls, {"clipboard": 0, "paste": 0, "overlay_start": 1, "overlay_stop": 1})
 
     @unittest.skipIf(os.name == "nt", "Ctrl+C delivery needs an attached interactive Windows console.")
     def test_foreground_ctrl_c_cancels_and_cleans_up(self) -> None:

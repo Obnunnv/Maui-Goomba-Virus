@@ -24,6 +24,7 @@ jobs:
             package: macos-x64
             target_arch: x86_64
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

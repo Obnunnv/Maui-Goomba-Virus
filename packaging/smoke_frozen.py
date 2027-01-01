@@ -31,17 +31,37 @@ def main(archive_path: Path) -> None:
                 if item.is_symlink():
                     continue
                 item.chmod(item.stat().st_mode & ~0o222)
-        if platform.system() == "Darwin":
-            app_path = next(bundle.glob("MGV.app"))
-            executable = app_path / "Contents" / "MacOS" / "MGV"
-        else:
-            executable = bundle / ("MGV.exe" if os.name == "nt" else "MGV")
-        if os.name != "nt":
-            executable.chmod(executable.stat().st_mode | 0o111)
-        command = [str(executable)]
-        if platform.system() == "Linux" and (bundle / "autorun.sh").is_file():
-            command = ["/bin/sh", str(bundle / "autorun.sh")]
-        completed = subprocess.run(command, env=env, timeout=30, capture_output=True, text=True)
+        mapped_drive: str | None = None
+        if os.name == "nt":
+            for letter in "ZYXWVUTSRQPONMLKJIHGF":
+                if Path(f"{letter}:\\").exists():
+                    continue
+                mapped = subprocess.run(
+                    ["subst", f"{letter}:", str(bundle)], capture_output=True, text=True
+                )
+                if mapped.returncode == 0:
+                    mapped_drive = letter
+                    break
+            if mapped_drive is None:
+                raise SystemExit("Could not map the smoke-test bundle to a spare Windows drive letter.")
+
+        try:
+            if platform.system() == "Darwin":
+                app_path = next(bundle.glob("MGV.app"))
+                executable = app_path / "Contents" / "MacOS" / "MGV"
+            elif os.name == "nt":
+                executable = Path(f"{mapped_drive}:\\MGV.exe")
+            else:
+                executable = bundle / "MGV"
+            if os.name != "nt":
+                executable.chmod(executable.stat().st_mode | 0o111)
+            command = [str(executable)]
+            if platform.system() == "Linux" and (bundle / "autorun.sh").is_file():
+                command = ["/bin/sh", str(bundle / "autorun.sh")]
+            completed = subprocess.run(command, env=env, timeout=30, capture_output=True, text=True)
+        finally:
+            if mapped_drive is not None:
+                subprocess.run(["subst", f"{mapped_drive}:", "/d"], check=True)
         if completed.returncode != 0:
             raise SystemExit(
                 f"Packaged app failed ({completed.returncode}).\nstdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"

@@ -72,14 +72,27 @@ class MacOSStateHandler(PlatformStateHandler):
             )
         
         errors = []
-        
+
         try:
+            # Restore text FIRST: pbcopy replaces the whole clipboard, so
+            # restoring text after the image would wipe the image.
+            if state.text_content:
+                proc = await asyncio.create_subprocess_exec(
+                    'pbcopy',
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.PIPE
+                )
+                _, stderr = await proc.communicate(state.text_content.encode('utf-8'))
+                if proc.returncode != 0:
+                    errors.append(f"Failed to restore clipboard text: {stderr.decode(errors='replace')}")
+
             # Restore image if present
             if state.has_image and state.image_data:
                 with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
                     f.write(state.image_data)
                     temp_path = f.name
-                
+
                 try:
                     script = f'''
                     set theFile to POSIX file "{temp_path}"
@@ -93,25 +106,13 @@ class MacOSStateHandler(PlatformStateHandler):
                     )
                     _, stderr = await proc.communicate()
                     if proc.returncode != 0:
-                        errors.append(f"Failed to restore clipboard image: {stderr.decode()}")
+                        errors.append(f"Failed to restore clipboard image: {stderr.decode(errors='replace')}")
                 finally:
                     try:
                         Path(temp_path).unlink()
                     except:
                         pass
-            
-            # Restore text if present
-            if state.text_content:
-                proc = await asyncio.create_subprocess_exec(
-                    'pbcopy',
-                    stdin=asyncio.subprocess.PIPE,
-                    stdout=asyncio.subprocess.DEVNULL,
-                    stderr=asyncio.subprocess.PIPE
-                )
-                _, stderr = await proc.communicate(state.text_content.encode('utf-8'))
-                if proc.returncode != 0:
-                    errors.append(f"Failed to restore clipboard text: {stderr.decode()}")
-        
+
         except Exception as e:
             errors.append(f"Exception during clipboard restore: {e}")
         

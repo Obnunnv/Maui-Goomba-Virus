@@ -3,12 +3,19 @@ Text-based User Interface for Relentless Image Persistence Automation.
 """
 from __future__ import annotations
 import asyncio
-import curses
 import threading
 import time
 from typing import Optional, List, Dict, Any
 from dataclasses import dataclass
 from datetime import datetime
+
+# curses is not available on Windows - make it conditional
+try:
+    import curses
+    CURSES_AVAILABLE = True
+except ImportError:
+    CURSES_AVAILABLE = False
+    curses = None
 
 from ..core.engine import RelentlessEngine
 from ..utils.logging import get_logger
@@ -46,6 +53,11 @@ class TUI:
     
     def run(self) -> None:
         """Run the TUI."""
+        if not CURSES_AVAILABLE:
+            raise RuntimeError(
+                "TUI requires 'curses' module which is not available on Windows. "
+                "Use CLI mode instead: relentless --ui cli"
+            )
         curses.wrapper(self._main_loop)
     
     def _main_loop(self, stdscr) -> None:

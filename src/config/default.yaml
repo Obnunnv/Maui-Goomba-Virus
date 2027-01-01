@@ -1,0 +1,193 @@
+# Relentless Image Persistence Automation Configuration
+
+# Core Settings
+core:
+  # Minimum delay between actions (seconds)
+  min_delay: 2
+  # Normal delay range (seconds)
+  normal_delay_min: 5
+  normal_delay_max: 20
+  # Longer delay range (seconds)
+  long_delay_min: 30
+  long_delay_max: 60
+  # Probability of long delay (0.0-1.0)
+  long_delay_probability: 0.1
+  # Maximum actions per session (0 = unlimited)
+  max_actions_per_session: 0
+  # Enable dry-run mode (report actions without executing)
+  dry_run: false
+  # Log level: DEBUG, INFO, WARNING, ERROR
+  log_level: "INFO"
+  # Persist execution logs
+  persist_logs: true
+  # Log directory
+  log_dir: "~/.local/share/relentless-image-persistence/logs"
+
+# Image Settings
+image:
+  # Source image path (required)
+  source_path: ""
+  # Allowed image formats
+  allowed_formats: ["png", "jpg", "jpeg", "gif", "bmp", "webp", "tiff"]
+  # Maximum image size in MB (0 = no limit)
+  max_size_mb: 50
+  # Copy to clipboard on startup
+  copy_on_startup: true
+  # Verify clipboard operations
+  verify_clipboard: true
+
+# Destination Categories (enable/disable entire categories)
+destinations:
+  clipboard: true
+  applications: true
+  browser: true
+  file_system: true
+  notifications: true
+  widgets: false  # Platform-specific
+
+# Application Discovery
+discovery:
+  # Scan interval in seconds (0 = only on startup)
+  scan_interval: 300
+  # Cache discovered applications
+  cache_enabled: true
+  # Cache file path
+  cache_path: "~/.local/share/relentless-image-persistence/discovered_apps.json"
+  # Minimum confidence for auto-inclusion (0.0-1.0)
+  min_confidence: 0.6
+  # Excluded applications (never target)
+  excluded_apps: []
+  # Excluded window titles (patterns)
+  excluded_windows: []
+  # Preferred applications (higher priority)
+  preferred_apps: []
+
+# Browser Automation
+browser:
+  # Enabled browser automation
+  enabled: true
+  # Preferred browser (auto, chrome, firefox, safari, edge)
+  preferred: "auto"
+  # Reuse existing browser sessions
+  reuse_sessions: true
+  # Local-only destinations (no external uploads)
+  local_only: true
+  # Allowed local destinations
+  local_destinations:
+    - "data:image/*"  # Data URLs
+    - "file://*"      # Local files
+    - "http://localhost*"
+    - "http://127.0.0.1*"
+    - "https://localhost*"
+  # Browser actions to rotate through
+  actions:
+    - "new_tab_image"
+    - "new_tab_data_url"
+    - "html_file"
+    - "local_editor"
+  # New tab delay (seconds)
+  new_tab_delay: 1
+
+# Clipboard Settings
+clipboard:
+  # Use clipboard history if available
+  use_history: true
+  # Monitor clipboard changes
+  monitor: true
+  # Clear clipboard on stop
+  clear_on_stop: false
+  # Clipboard check interval (seconds)
+  check_interval: 1
+
+# Scheduling
+scheduling:
+  # Use randomized intervals
+  randomize: true
+  # Jitter factor (0.0-1.0) applied to delays
+  jitter: 0.3
+  # Pause when user is active (idle detection)
+  pause_on_user_activity: true
+  # Idle threshold in seconds
+  idle_threshold: 10
+  # Maximum concurrent destinations
+  max_concurrent: 3
+
+# UI Settings
+ui:
+  # Interface type: tui, gui, cli
+  type: "tui"
+  # Show notifications
+  show_notifications: true
+  # Notification duration (seconds)
+  notification_duration: 3
+  # Theme: dark, light, auto
+  theme: "auto"
+  # Update interval (seconds)
+  update_interval: 1
+
+# Platform-specific overrides
+platform:
+  linux:
+    # Use xdotool for automation
+    use_xdotool: true
+    # Use xclip for clipboard
+    use_xclip: true
+    # Use wmctrl for window management
+    use_wmctrl: true
+    # Use ydotool for Wayland (requires root/sudo)
+    use_ydotool: false
+    # Desktop environment detection
+    detect_de: true
+  macos:
+    # Use osascript for automation
+    use_osascript: true
+    # Use pbcopy/pbpaste for clipboard
+    use_pbcopy: true
+    # Use accessibility API
+    use_accessibility: true
+  windows:
+    # Use PowerShell for automation
+    use_powershell: true
+    # Use Windows clipboard API
+    use_clipboard_api: true
+    # Use UI Automation
+    use_uiautomation: true
+
+# Safety and Constraints
+safety:
+  # Never interact with these processes
+  protected_processes:
+    - "systemd"
+    - "init"
+    - "kernel"
+    - "Xorg"
+    - "wayland"
+  # Maximum memory usage (MB)
+  max_memory_mb: 500
+  # Maximum CPU usage (percentage)
+  max_cpu_percent: 10
+  # Emergency stop key combination
+  emergency_stop: "ctrl+shift+esc"
+  # Require confirmation for destructive actions
+  confirm_destructive: true
+  # Respect application-level exclusions
+  respect_exclusions: true
+
+# Emergency Revert System
+emergency:
+  # Enable emergency revert system
+  enabled: true
+  # Emergency trigger phrase (case/space insensitive)
+  trigger_phrase: "arthur gamboa"
+  # Automatically capture periodic state snapshots
+  auto_snapshot: true
+  # Interval between automatic snapshots (seconds)
+  snapshot_interval: 30
+  # Maximum number of snapshots to keep
+  max_snapshots: 10
+  # Snapshot storage directory
+  snapshot_dir: "~/.local/share/relentless-image-persistence/emergency/snapshots"
+  # Emergency report storage directory
+  report_dir: "~/.local/share/relentless-image-persistence/emergency/reports"
+  # Require confirmation before manual emergency revert
+  confirm_manual: true

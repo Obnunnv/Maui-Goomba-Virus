@@ -20,6 +20,11 @@ from ..clipboard.manager import ClipboardManager
 logger = get_logger(__name__)
 
 
+def _decode(raw: bytes) -> str:
+    """Decode subprocess output tolerantly (window titles may be non-UTF-8)."""
+    return raw.decode(errors='replace')
+
+
 class MacOSAdapter(PlatformAdapter):
     """macOS platform adapter using osascript and native APIs."""
     
@@ -95,6 +100,20 @@ class MacOSAdapter(PlatformAdapter):
         except Exception as e:
             logger.error(f"Paste failed: {e}")
             return False
+
+    # Special keys that cannot be sent via `keystroke` - sent via `key code`.
+    _KEY_CODES = {
+        'return': 36, 'enter': 36, 'tab': 48, 'space': 49,
+        'escape': 53, 'esc': 53, 'delete': 51, 'backspace': 51,
+        'forwarddelete': 117, 'home': 115, 'end': 119,
+        'pageup': 116, 'pagedown': 121, 'left': 123, 'right': 124,
+        'down': 125, 'up': 126, 'f1': 122, 'f2': 120, 'f3': 99, 'f4': 118,
+        'f5': 96, 'f6': 97, 'f7': 98, 'f8': 100, 'f9': 101, 'f10': 109,
+        'f11': 103, 'f12': 111,
+    }
+    _MODIFIERS = {'ctrl': 'control down', 'alt': 'option down',
+                  'shift': 'shift down', 'cmd': 'command down',
+                  'super': 'command down', 'meta': 'command down'}
     
     async def get_active_window(self) -> Optional[Dict[str, Any]]:
         """Get active window info."""
@@ -114,7 +133,7 @@ class MacOSAdapter(PlatformAdapter):
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                parts = stdout.decode().strip().split('|')
+                parts = _decode(stdout).strip().split('|')
                 if len(parts) == 2:
                     return {
                         'id': parts[1],
@@ -128,17 +147,20 @@ class MacOSAdapter(PlatformAdapter):
     
     async def list_windows(self) -> List[Dict[str, Any]]:
         """List all visible windows."""
+        # Emit one pipe-delimited line per window: title|winId|procName|pid
         script = '''
         tell application "System Events"
-            set windowList to {}
+            set output to ""
             repeat with proc in (every application process whose visible is true)
                 try
+                    set procPid to unix id of proc
+                    set procName to name of proc
                     repeat with w in (every window of proc)
-                        set end of windowList to {name of w, id of w, name of proc, id of proc}
+                        set output to output & (name of w) & "|" & (id of w) & "|" & procName & "|" & procPid & linefeed
                     end repeat
                 end try
             end repeat
-            return windowList
+            return output
         end tell
         '''
         try:
@@ -149,23 +171,39 @@ class MacOSAdapter(PlatformAdapter):
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                # Parse AppleScript list output
-                return self._parse_window_list(stdout.decode())
+                return self._parse_window_list(_decode(stdout))
         except Exception as e:
             logger.debug(f"List windows failed: {e}")
         return []
-    
+
     def _parse_window_list(self, output: str) -> List[Dict[str, Any]]:
-        """Parse AppleScript window list output."""
+        """Parse line-delimited window list output (title|winId|procName|pid)."""
         windows = []
-        # Simple parsing - in practice would use more robust parsing
+        for line in output.splitlines():
+            line = line.strip()
+            if not line or '|' not in line:
+                continue
+            parts = line.split('|')
+            if len(parts) < 4:
+                continue
+            windows.append({
+                'id': parts[1],
+                'title': parts[0],
+                'class': parts[2],
+                'pid': int(parts[3]) if parts[3].isdigit() else None,
+            })
         return windows
-    
+
     async def focus_window(self, window_id: str) -> bool:
-        """Focus a specific window."""
+        """Focus a specific window.
+
+        window_id is a process (unix) pid, matching what list_windows and
+        get_active_window report - System Events has no usable window id for
+        activation, so we activate the owning process instead.
+        """
         script = f'''
         tell application "System Events"
-            set frontmost of process id {window_id} to true
+            set frontmost of (first application process whose unix id is {window_id}) to true
         end tell
         '''
         try:
@@ -179,36 +217,27 @@ class MacOSAdapter(PlatformAdapter):
         except Exception as e:
             logger.debug(f"Focus window failed: {e}")
             return False
-    
+
     async def send_keys(self, keys: str, target_window: Optional[str] = None) -> bool:
-        """Send keystrokes to a window."""
-        # Convert key notation to AppleScript
-        key_map = {
-            'ctrl': 'control down',
-            'alt': 'option down',
-            'shift': 'shift down',
-            'cmd': 'command down',
-            'super': 'command down',
-            'return': 'return',
-            'enter': 'return',
-            'tab': 'tab',
-            'space': 'space',
-            'escape': 'escape',
-        }
-        
-        keys_lower = keys.lower()
-        modifiers = []
-        key = keys_lower
-        
-        for mod, apple_mod in key_map.items():
-            if keys_lower.startswith(mod + '+'):
-                modifiers.append(apple_mod)
-                key = keys_lower[len(mod)+1:]
-        
+        """Send keystrokes to the frontmost application."""
+        keys_lower = keys.lower().strip()
+        parts = [p for p in keys_lower.split('+') if p]
+
+        modifiers = [self._MODIFIERS[p] for p in parts[:-1] if p in self._MODIFIERS]
+        key = parts[-1] if parts else ''
+
         modifier_str = ' using {' + ', '.join(modifiers) + '}' if modifiers else ''
-        
-        script = f'tell application "System Events" to keystroke "{key}"{modifier_str}'
-        
+
+        if key in self._KEY_CODES:
+            script = (f'tell application "System Events" to key code '
+                      f'{self._KEY_CODES[key]}{modifier_str}')
+        elif len(key) == 1:
+            script = f'tell application "System Events" to keystroke "{key}"{modifier_str}'
+        else:
+            # Plain text (no recognized key): type it literally
+            safe = key.replace('\\', '\\\\').replace('"', '\\"')
+            script = f'tell application "System Events" to keystroke "{safe}"'
+
         try:
             proc = await asyncio.create_subprocess_exec(
                 'osascript', '-e', script,
@@ -229,22 +258,34 @@ class MacOSAdapter(PlatformAdapter):
     
     async def take_screenshot(self, region: Optional[tuple] = None) -> Optional[bytes]:
         """Take a screenshot."""
+        # screencapture cannot write image data to stdout ('-' would create a
+        # file literally named "-"), so capture to a temp file and read it.
+        import tempfile
         try:
-            args = ['screencapture', '-x', '-t', 'png', '-']
+            with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
+                temp_path = f.name
+
+            args = ['screencapture', '-x', '-t', 'png', temp_path]
             if region:
                 x, y, w, h = region
                 args.extend(['-R', f'{x},{y},{w},{h}'])
-            
+
             proc = await asyncio.create_subprocess_exec(
                 *args,
-                stdout=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL
             )
-            stdout, _ = await proc.communicate()
+            _, _ = await proc.communicate()
             if proc.returncode == 0:
-                return stdout
+                data = Path(temp_path).read_bytes()
+                return data if data else None
         except Exception as e:
             logger.debug(f"Screenshot failed: {e}")
+        finally:
+            try:
+                Path(temp_path).unlink(missing_ok=True)
+            except Exception:
+                pass
         return None
     
     async def show_notification(self, title: str, message: str, image_path: Optional[Path] = None) -> bool:

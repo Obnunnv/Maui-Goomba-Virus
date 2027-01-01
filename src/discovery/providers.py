@@ -59,17 +59,19 @@ class ClipboardProvider(DestinationProvider):
         
         try:
             from ..clipboard.manager import ClipboardManager
-            clipboard = ClipboardManager({})
+            # monitor: False - a monitor task per action would poll the
+            # clipboard every second and leaks if cleanup() is skipped.
+            clipboard = ClipboardManager({'monitor': False})
             await clipboard.initialize()
-            
+
             success = await clipboard.set_image(image)
-            
+
             if success:
                 action.status = ActionStatus.SUCCESS
             else:
                 action.status = ActionStatus.FAILED
                 action.error = "Failed to set clipboard image"
-            
+
             await clipboard.cleanup()
         except Exception as e:
             action.status = ActionStatus.FAILED
@@ -228,13 +230,13 @@ class ApplicationProvider(DestinationProvider):
             if method == InteractionMethod.CLIPBOARD_PASTE:
                 # Copy to clipboard then paste
                 from ..clipboard.manager import ClipboardManager
-                clipboard = ClipboardManager({})
+                clipboard = ClipboardManager({'monitor': False})
                 await clipboard.initialize()
-                
+
                 if await clipboard.set_image(image):
                     await asyncio.sleep(0.1)
                     success = await self._adapter.paste(destination.window_id)
-                
+
                 await clipboard.cleanup()
             
             elif method == InteractionMethod.DRAG_AND_DROP:
@@ -380,12 +382,13 @@ class BrowserProvider(DestinationProvider):
                 # Create local HTML file and open
                 import tempfile
                 html = self._create_image_html(image)
-                with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False) as f:
+                with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False,
+                                                 encoding='utf-8') as f:
                     f.write(html)
                     temp_path = f.name
-                
+
                 try:
-                    success = await automation.navigate(f'file://{temp_path}')
+                    success = await automation.navigate(Path(temp_path).resolve().as_uri())
                 finally:
                     Path(temp_path).unlink(missing_ok=True)
             
@@ -398,7 +401,7 @@ class BrowserProvider(DestinationProvider):
                 elif method == InteractionMethod.CLIPBOARD_PASTE:
                     # Focus browser and paste
                     from ..clipboard.manager import ClipboardManager
-                    clipboard = ClipboardManager({})
+                    clipboard = ClipboardManager({'monitor': False})
                     await clipboard.initialize()
                     if await clipboard.set_image(image):
                         await asyncio.sleep(0.1)

@@ -140,15 +140,18 @@ class ConfigManager:
     """Manages configuration loading, saving, and validation."""
     
     def __init__(self, config_path: Optional[Path] = None, user_config_path: Optional[Path] = None):
-        # Fix: Use package-relative path for default config, not CWD-relative
+        # Fix: resolve default config independent of the current working
+        # directory. Order: explicit path > project-root default.yaml
+        # (development / editable installs) > packaged default.yaml
+        # (non-editable installs) > user config dir.
         if config_path is None:
-            # Try to find config/default.yaml relative to this module's location
-            module_dir = Path(__file__).parent.parent.parent  # Go up from src/config/ to project root
-            default_config = module_dir / "config" / "default.yaml"
-            if default_config.exists():
-                config_path = default_config
+            project_config = Path(__file__).resolve().parent.parent.parent / "config" / "default.yaml"
+            package_config = Path(__file__).resolve().parent / "default.yaml"
+            if project_config.exists():
+                config_path = project_config
+            elif package_config.exists():
+                config_path = package_config
             else:
-                # Fallback to package data or user home
                 config_path = Path.home() / ".config" / "relentless-image-persistence" / "default.yaml"
         
         self._config_path = config_path

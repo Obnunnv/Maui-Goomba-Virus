@@ -74,6 +74,14 @@ class SchedulingEngine:
         self._pause_on_activity = config.get('scheduling', {}).get('pause_on_user_activity', True)
         self._idle_threshold = config.get('scheduling', {}).get('idle_threshold', 10)
         self._last_user_activity = time.time()
+
+        # Called when the run loop exits on its own (max actions reached) so
+        # the orchestration engine can shut down instead of hanging forever.
+        self._on_complete: Optional[Callable[[], Awaitable[None]]] = None
+
+    def set_complete_callback(self, callback: Callable[[], Awaitable[None]]) -> None:
+        """Register a callback invoked when the run loop finishes on its own."""
+        self._on_complete = callback
     
     @property
     def state(self) -> SchedulerState:
@@ -142,6 +150,11 @@ class SchedulingEngine:
                 # Check max actions
                 if self._max_actions > 0 and self._actions_this_session >= self._max_actions:
                     logger.info(f"Reached max actions per session ({self._max_actions})")
+                    if self._on_complete:
+                        try:
+                            await self._on_complete()
+                        except Exception as e:
+                            logger.error(f"Scheduler completion callback error: {e}")
                     break
                 
                 # Check idle detection

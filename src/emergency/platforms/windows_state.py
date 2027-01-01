@@ -81,18 +81,10 @@ class WindowsStateHandler(PlatformStateHandler):
             )
         
         errors = []
-        
+
         try:
-            # Restore image if present
-            if state.has_image and state.image_data:
-                success = await self._clipboard._set_image_windows(
-                    state.image_data,
-                    f"image/{state.image_format or 'png'}"
-                )
-                if not success:
-                    errors.append("Failed to restore clipboard image")
-            
-            # Restore text if present
+            # Restore text FIRST: SetText replaces the whole clipboard content,
+            # so restoring text after the image would wipe the image.
             if state.text_content:
                 ps_script = f'''
                 Add-Type -AssemblyName System.Windows.Forms
@@ -107,8 +99,17 @@ class WindowsStateHandler(PlatformStateHandler):
                 )
                 _, stderr = await proc.communicate()
                 if proc.returncode != 0:
-                    errors.append(f"Failed to restore clipboard text: {stderr.decode()}")
-        
+                    errors.append(f"Failed to restore clipboard text: {stderr.decode(errors='replace')}")
+
+            # Restore image if present
+            if state.has_image and state.image_data:
+                success = await self._clipboard._set_image_windows(
+                    state.image_data,
+                    f"image/{state.image_format or 'png'}"
+                )
+                if not success:
+                    errors.append("Failed to restore clipboard image")
+
         except Exception as e:
             errors.append(f"Exception during clipboard restore: {e}")
         

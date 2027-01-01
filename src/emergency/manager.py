@@ -9,6 +9,8 @@ import asyncio
 import json
 import logging
 import signal
+import sys
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -87,9 +89,11 @@ class EmergencyRevertManager:
         self.state_manager = create_state_manager(config)
         self._setup_platform_handler()
         
-        # Trigger detection
+        # Trigger detection - use trigger phrase from config
+        trigger_phrase = config.get('emergency', {}).get('trigger_phrase', 'arthur gamboa')
         self.trigger_detector = create_trigger_detector(
-            on_trigger=self._on_trigger_detected
+            on_trigger=self._on_trigger_detected,
+            trigger_phrase=trigger_phrase
         )
         self._input_monitor_task: Optional[asyncio.Task] = None
         self._input_buffer: str = ""
@@ -155,65 +159,54 @@ class EmergencyRevertManager:
             return False
     
     async def _start_input_monitoring(self) -> None:
-        """Start platform-specific input monitoring for trigger detection."""
-        platform = get_current_platform()
-        
-        # On Windows, we can use a simple keyboard hook via PowerShell
-        # On Linux/macOS, we'll use a simpler approach (stdin monitoring or polling)
-        # For now, implement a basic stdin-based monitor that works everywhere
-        # but note that global key detection requires special permissions
-        
+        """Start platform-specific input monitoring for trigger detection.
+
+        stdin is read from a daemon thread: asyncio's connect_read_pipe is not
+        supported by the Windows proactor loop (it fails asynchronously with
+        WinError 6), while a blocking reader thread works on every platform.
+        Global key detection outside the terminal (Windows hooks, evdev,
+        macOS event taps) would need platform-specific permissions/hooks.
+        """
         logger.info("Starting input monitoring for emergency trigger")
         self._input_monitor_task = asyncio.create_task(self._input_monitor_loop())
-    
-    async def _input_monitor_loop(self) -> None:
-        """
-        Monitor input for trigger phrase.
-        
-        Note: This is a basic implementation that monitors stdin.
-        For global key detection (when app is not focused), platform-specific
-        implementations would be needed (Windows hooks, Linux evdev, macOS event tap).
-        """
-        # Simple implementation: monitor stdin if available
-        # In a real deployment, this would be replaced with platform-specific
-        # global keyboard hooks that require appropriate permissions
-        
+
         try:
-            import sys
-            if sys.stdin.isatty():
-                # Running in terminal - we can monitor stdin
-                logger.debug("Monitoring stdin for trigger phrase")
-                loop = asyncio.get_running_loop()
-                reader = asyncio.StreamReader()
-                protocol = asyncio.StreamReaderProtocol(reader)
-                await loop.connect_read_pipe(lambda: protocol, sys.stdin)
-                
-                while not self._triggered:
-                    line = await reader.readline()
-                    if not line:
-                        break
-                    text = line.decode('utf-8', errors='ignore')
-                    self.trigger_detector.add_input(text)
+            if sys.stdin is not None and sys.stdin.isatty():
+                self._loop = asyncio.get_running_loop()
+                self._stdin_thread = threading.Thread(
+                    target=self._stdin_reader_thread, daemon=True
+                )
+                self._stdin_thread.start()
+                logger.debug("Monitoring stdin (reader thread) for trigger phrase")
             else:
-                # Not in terminal - use polling approach
-                logger.debug("stdin not available for monitoring, using fallback")
-                await self._fallback_input_monitoring()
+                logger.debug("stdin not available for monitoring, "
+                             "trigger available via API (check_input)")
         except Exception as e:
-            logger.warning(f"Input monitoring failed: {e}")
-            await self._fallback_input_monitoring()
-    
-    async def _fallback_input_monitoring(self) -> None:
+            logger.warning(f"Input monitoring setup failed: {e}")
+
+    def _stdin_reader_thread(self) -> None:
+        """Read console lines and forward them to the trigger detector."""
+        try:
+            for line in sys.stdin:
+                if self._triggered:
+                    break
+                text = line if isinstance(line, str) else \
+                    line.decode('utf-8', errors='ignore')
+                loop = self._loop
+                if loop is not None and loop.is_running():
+                    loop.call_soon_threadsafe(self.trigger_detector.add_input, text)
+        except Exception as e:
+            logger.debug(f"stdin reader stopped: {e}")
+
+    async def _input_monitor_loop(self) -> None:
+        """Idle task backing the input monitor.
+
+        Actual line reading happens in _stdin_reader_thread (a daemon thread);
+        this cancellable task lets cleanup() stop monitoring deterministically.
         """
-        Fallback monitoring when stdin is not available.
-        
-        This is a placeholder - in production, you'd use:
-        - Windows: SetWindowsHookEx with WH_KEYBOARD_LL
-        - Linux: evdev/uinput or X11 XRecord extension
-        - macOS: CGEventTapCreate (requires accessibility permission)
-        """
-        # For now, just wait and allow manual trigger via API
         while not self._triggered:
             await asyncio.sleep(1)
+
     
     async def _snapshot_loop(self) -> None:
         """Periodically capture state snapshots."""
@@ -246,36 +239,53 @@ class EmergencyRevertManager:
         """
         if self._triggered:
             return True
-        
+
         match = self.trigger_detector.add_input(text)
         if match:
             self._triggered = True
             try:
-                asyncio.create_task(self._on_trigger_detected(match))
+                asyncio.get_running_loop()
+                # A loop is running: TriggerDetector.add_input has already
+                # scheduled the revert task - scheduling another here would
+                # duplicate the revert.
             except RuntimeError:
-                # No running event loop - log and continue
-                # Caller can invoke emergency_revert() directly if needed
-                logger.warning("Trigger detected but no event loop available for async callback")
+                # No running loop (the detector could not schedule anything):
+                # drive the revert synchronously so the trigger still works
+                # from plain sync contexts.
+                asyncio.run(self._on_trigger_detected(match))
             return True
         return False
     
+    @property
+    def is_reverting(self) -> bool:
+        """True while an emergency revert is in progress."""
+        return self._emergency_active
+
     async def emergency_revert(self, trigger_match: Optional[TriggerMatch] = None) -> EmergencyRevertReport:
         """
         Execute full emergency revert procedure.
-        
+
         This is the main entry point - can be triggered by:
         - Automatic trigger detection
         - Manual API call
         - Signal handler
-        
+
         Returns:
             EmergencyRevertReport with details of the operation
         """
+        # Re-entrancy guard (checked BEFORE the lock): this method is called
+        # again from engine.emergency_stop() during the shutdown phase; the
+        # asyncio.Lock is not reentrant, so acquiring it from the same task
+        # would deadlock the whole revert.
+        if self._emergency_active:
+            logger.warning("Emergency revert already in progress")
+            return self._revert_report or EmergencyRevertReport()
+
         async with self._emergency_lock:
             if self._emergency_active:
                 logger.warning("Emergency revert already in progress")
                 return self._revert_report or EmergencyRevertReport()
-            
+
             self._emergency_active = True
             self._triggered = True
             
@@ -324,18 +334,22 @@ class EmergencyRevertManager:
             finally:
                 # Save report
                 await self._save_report(report)
-                
+
                 # Notify callbacks
                 for callback in self._on_emergency_callbacks:
                     try:
                         await callback(report)
                     except Exception as e:
                         logger.error(f"Emergency callback error: {e}")
-                
+
+                # Allow a future emergency to trigger again (a stale active
+                # flag would silently swallow every subsequent emergency).
+                self._emergency_active = False
+
                 logger.critical("=" * 60)
                 logger.critical("EMERGENCY REVERT COMPLETE")
                 logger.critical("=" * 60)
-            
+
             return report
     
     async def _execute_immediate_shutdown(self) -> None:
@@ -358,15 +372,21 @@ class EmergencyRevertManager:
         if self.clipboard_manager:
             await self.clipboard_manager.stop_monitoring()
         
-        # Cancel any pending asyncio tasks
-        current_task = asyncio.current_task()
-        for task in asyncio.all_tasks():
-            if task is not current_task and not task.done():
-                task.cancel()
-                try:
-                    await task
-                except asyncio.CancelledError:
-                    pass
+        # Stop input monitoring task if running
+        if self._input_monitor_task and not self._input_monitor_task.done():
+            self._input_monitor_task.cancel()
+            try:
+                await self._input_monitor_task
+            except asyncio.CancelledError:
+                pass
+        
+        # Stop snapshot task if running
+        if self._snapshot_task and not self._snapshot_task.done():
+            self._snapshot_task.cancel()
+            try:
+                await self._snapshot_task
+            except asyncio.CancelledError:
+                pass
         
         logger.critical("All automation stopped")
     

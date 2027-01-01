@@ -18,13 +18,6 @@ from ..utils.logging import get_logger
 
 logger = get_logger(__name__)
 
-# The canonical trigger phrase (normalized)
-TRIGGER_PHRASE = "arthurgamboa"
-
-# Regex pattern that matches the trigger with flexible whitespace
-# Matches: "arthur gamboa", "ARTHUR GAMBOA", "arthur    gamboa", "arthur\tgamboa", etc.
-TRIGGER_PATTERN = re.compile(r'\barthur\s+gamboa\b', re.IGNORECASE)
-
 
 @dataclass
 class TriggerMatch:
@@ -146,11 +139,12 @@ class TriggerDetector:
 
 
 def create_trigger_detector(
-    on_trigger: Optional[Callable[[TriggerMatch], Awaitable[None]]] = None
+    on_trigger: Optional[Callable[[TriggerMatch], Awaitable[None]]] = None,
+    trigger_phrase: Optional[str] = None
 ) -> TriggerDetector:
-    """Factory function to create a trigger detector with default settings."""
+    """Factory function to create a trigger detector with optional custom phrase."""
     return TriggerDetector(
-        trigger_phrase="arthur gamboa",
+        trigger_phrase=trigger_phrase or "arthur gamboa",
         buffer_size=200,
         on_trigger=on_trigger
     )

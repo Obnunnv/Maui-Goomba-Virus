@@ -20,6 +20,11 @@ from ..utils.logging import get_logger
 logger = get_logger(__name__)
 
 
+def _decode(raw: bytes) -> str:
+    """Decode subprocess output tolerantly (clipboard text may be non-UTF-8)."""
+    return raw.decode(errors='replace')
+
+
 @dataclass
 class ClipboardCapabilities:
     """Capabilities of the clipboard system."""
@@ -205,14 +210,27 @@ class ClipboardManager:
     
     async def _set_image_macos(self, image_bytes: bytes, mime_type: str) -> bool:
         """Set image on macOS clipboard."""
-        import base64
-        
-        # Write to temp file and use osascript
         import tempfile
-        with tempfile.NamedTemporaryFile(suffix=f'.{mime_type.split("/")[-1]}', delete=False) as f:
+
+        # AppleScript can only read PNG data as «class PNGf» - convert any
+        # other format to PNG first (PIL is a hard dependency of this app).
+        if mime_type != 'image/png':
+            try:
+                from PIL import Image
+                import io
+                img = Image.open(io.BytesIO(image_bytes))
+                buf = io.BytesIO()
+                img.save(buf, format='PNG')
+                image_bytes = buf.getvalue()
+            except Exception as e:
+                logger.debug(f"PNG conversion failed for macOS clipboard: {e}")
+                return False
+
+        # Write to temp file and use osascript
+        with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
             f.write(image_bytes)
             temp_path = f.name
-        
+
         try:
             script = f'''
             set theFile to POSIX file "{temp_path}"
@@ -303,7 +321,7 @@ class ClipboardManager:
                 )
                 stdout, _ = await proc.communicate()
                 if proc.returncode == 0:
-                    targets = stdout.decode().strip().split('\n')
+                    targets = _decode(stdout).strip().split('\n')
                     # Prefer PNG
                     for target in ['image/png', 'image/jpeg', 'image/bmp']:
                         if target in targets:
@@ -335,27 +353,51 @@ class ClipboardManager:
     
     async def _get_image_macos(self) -> Optional[bytes]:
         """Get image from macOS clipboard."""
-        script = '''
-        try
-            set pngData to the clipboard as «class PNGf»
-            return pngData
-        on error
-            return missing value
-        end try
-        '''
+        import tempfile
+
+        # Returning raw clipboard data through osascript's stdout mangles
+        # binary bytes (stdout is text). Have AppleScript write the PNG to a
+        # temp file and read the bytes from there instead.
+        temp_path = None
         try:
+            with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
+                temp_path = f.name
+
+            script = f'''
+            try
+                set pngData to the clipboard as «class PNGf»
+                set outFile to POSIX file "{temp_path}"
+                set refNum to open for access outFile with write permission
+                try
+                    set eof of refNum to 0
+                    write pngData to refNum
+                on error errMsg
+                    close access refNum
+                    error errMsg
+                end try
+                close access refNum
+                return "OK"
+            on error
+                return "NOIMAGE"
+            end try
+            '''
             proc = await asyncio.create_subprocess_exec(
                 'osascript', '-e', script,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL
             )
             stdout, _ = await proc.communicate()
-            if proc.returncode == 0:
-                output = stdout.decode().strip()
-                if output and output != 'missing value':
-                    return output.encode('latin-1')
+            if proc.returncode == 0 and _decode(stdout).strip() == 'OK':
+                data = Path(temp_path).read_bytes()
+                return data if data else None
         except Exception as e:
             logger.debug(f"macOS clipboard get failed: {e}")
+        finally:
+            if temp_path:
+                try:
+                    Path(temp_path).unlink(missing_ok=True)
+                except Exception:
+                    pass
         return None
     
     async def _get_image_windows(self) -> Optional[bytes]:
@@ -378,7 +420,7 @@ class ClipboardManager:
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                output = stdout.decode().strip()
+                output = _decode(stdout).strip()
                 if output:
                     import base64
                     return base64.b64decode(output)
@@ -483,6 +525,3 @@ class ClipboardManager:
         await self.stop_monitoring()
         if self.config.get('clear_on_stop', False):
             await self.clear()
-
-
-import base64  # For macOS clipboard

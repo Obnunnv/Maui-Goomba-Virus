@@ -157,52 +157,61 @@ class CDPBrowserAutomation(BrowserAutomation):
             pass
     
     async def _launch_browser(self) -> None:
-        """Launch browser with debug port."""
-        browser_paths = {
-            'chrome': ['google-chrome', 'chromium', 'chromium-browser'],
-            'firefox': ['firefox'],  # Firefox uses different protocol
-            'edge': ['microsoft-edge', 'edge'],
-            'brave': ['brave-browser', 'brave'],
-            'vivaldi': ['vivaldi', 'vivaldi-stable'],
-        }
-        
-        paths = browser_paths.get(self._browser, [])
+        """Launch browser with debug port.
+
+        Uses the platform-aware paths from BrowserDetector so this works on
+        Windows (chrome.exe) and macOS (.app bundles) as well as Linux.
+        """
+        detected = BrowserDetector.detect_browsers()
+        paths = detected.get(self._browser, [])
+
+        # Windows .exe entries need PATH lookup; app-bundle/exe paths may not
+        # be on PATH, so Path(path).exists() covers those.
         for path in paths:
-            if shutil.which(path):
-                try:
-                    # Launch with remote debugging
-                    args = [
-                        path,
-                        f'--remote-debugging-port={self._debug_port}',
-                        '--no-first-run',
-                        '--no-default-browser-check',
-                        '--disable-extensions',
-                    ]
-                    
-                    # Use existing profile if possible
+            if not (shutil.which(path) or Path(path).exists()):
+                continue
+            try:
+                # Launch with remote debugging
+                args = [
+                    path,
+                    f'--remote-debugging-port={self._debug_port}',
+                    '--no-first-run',
+                    '--no-default-browser-check',
+                    '--disable-extensions',
+                    # Chrome 111+ rejects CDP WebSocket connections without this
+                    '--remote-allow-origins=*',
+                ]
+
+                # Use a dedicated profile so we never touch the user's session
+                if get_current_platform() == Platform.WINDOWS:
+                    profile_dir = Path.home() / f'.relentless-browser-{self._browser}'
+                else:
                     profile_dir = Path.home() / f'.config/relentless-browser-{self._browser}'
-                    profile_dir.mkdir(parents=True, exist_ok=True)
-                    args.append(f'--user-data-dir={profile_dir}')
-                    
-                    proc = await asyncio.create_subprocess_exec(
-                        *args,
-                        stdout=asyncio.subprocess.DEVNULL,
-                        stderr=asyncio.subprocess.DEVNULL
-                    )
-                    
-                    # Wait for debug port
-                    await asyncio.sleep(2)
+                profile_dir.mkdir(parents=True, exist_ok=True)
+                args.append(f'--user-data-dir={profile_dir}')
+
+                proc = await asyncio.create_subprocess_exec(
+                    *args,
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL
+                )
+
+                # Poll for the debug port instead of a fixed sleep
+                for _ in range(20):
+                    await asyncio.sleep(0.25)
                     await self._connect_existing()
-                    
                     if self._ws_url:
-                        self._session = BrowserSession(
-                            browser=self._browser,
-                            profile=str(profile_dir),
-                            process_id=proc.pid
-                        )
-                        return
-                except Exception as e:
-                    logger.debug(f"Failed to launch {path}: {e}")
+                        break
+
+                if self._ws_url:
+                    self._session = BrowserSession(
+                        browser=self._browser,
+                        profile=str(profile_dir),
+                        process_id=proc.pid
+                    )
+                    return
+            except Exception as e:
+                logger.debug(f"Failed to launch {path}: {e}")
     
     async def cleanup(self) -> None:
         """Cleanup browser resources."""
@@ -214,13 +223,15 @@ class CDPBrowserAutomation(BrowserAutomation):
         """Open a new tab."""
         if not self._ws_url:
             return False
-        
+
         try:
             import aiohttp
+            from urllib.parse import quote
             async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    f'http://localhost:{self._debug_port}/json/new',
-                    json={'url': url}
+                # Chrome 111+ requires PUT (not POST) for /json/new, with the
+                # URL passed as a query parameter.
+                async with session.put(
+                    f'http://localhost:{self._debug_port}/json/new?{quote(url, safe="")}'
                 ) as resp:
                     if resp.status == 200:
                         data = await resp.json()
@@ -343,11 +354,14 @@ class CDPBrowserAutomation(BrowserAutomation):
         
         # Save to temp file and open
         try:
-            with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False) as f:
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False,
+                                             encoding='utf-8') as f:
                 f.write(html_content)
                 temp_path = f.name
-            
-            return await self.navigate(f'file://{temp_path}')
+
+            # Path.as_uri() produces a correct file URL on every platform
+            # (file:///C:/... on Windows; plain interpolation does not).
+            return await self.navigate(Path(temp_path).resolve().as_uri())
         except Exception as e:
             logger.debug(f"Create data URL page failed: {e}")
             return False
@@ -407,7 +421,11 @@ class WebDriverBrowserAutomation(BrowserAutomation):
             return True
         except ImportError:
             pass
-        
+        except Exception as e:
+            # Playwright installed but browser binaries missing, launch failed,
+            # etc. must not crash the whole engine - fall through to Selenium.
+            logger.debug(f"Playwright initialization failed: {e}")
+
         try:
             # Try Selenium
             from selenium import webdriver
@@ -420,7 +438,10 @@ class WebDriverBrowserAutomation(BrowserAutomation):
             return True
         except ImportError:
             pass
-        
+        except Exception as e:
+            # Missing/mismatched chromedriver etc.
+            logger.debug(f"Selenium initialization failed: {e}")
+
         logger.warning("No WebDriver backend available (Playwright or Selenium)")
         return False
     
@@ -515,11 +536,12 @@ class WebDriverBrowserAutomation(BrowserAutomation):
         
         import tempfile
         try:
-            with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False) as f:
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False,
+                                             encoding='utf-8') as f:
                 f.write(html_content)
                 temp_path = f.name
-            
-            return await self.navigate(f'file://{temp_path}')
+
+            return await self.navigate(Path(temp_path).resolve().as_uri())
         except Exception as e:
             logger.debug(f"Create data URL page failed: {e}")
             return False

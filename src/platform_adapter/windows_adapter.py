@@ -21,14 +21,42 @@ from ..clipboard.manager import ClipboardManager
 logger = get_logger(__name__)
 
 
+def _decode(raw: bytes) -> str:
+    """Decode subprocess output tolerantly.
+
+    PowerShell writes console text in the OEM/ANSI codepage, so window titles
+    frequently contain bytes that are not valid UTF-8. Strict decoding would
+    raise and silently disable window enumeration/pasting.
+    """
+    return raw.decode(errors='replace')
+
+
 class WindowsAdapter(PlatformAdapter):
     """Windows platform adapter using PowerShell and UI Automation."""
-    
+
+    # CREATE_NO_WINDOW prevents a console window from flashing and stealing
+    # foreground focus, which would redirect SendKeys/paste to the wrong window.
+    _CREATE_NO_WINDOW = 0x08000000
+
     def __init__(self, config: Dict[str, Any]):
         self.config = config
         self._platform_config = config.get('platform', {}).get('windows', {})
         self._clipboard: Optional[ClipboardManager] = None
         self._initialized = False
+
+    async def _run_powershell(
+        self,
+        script: str,
+        stdout: int = asyncio.subprocess.DEVNULL,
+        stderr: int = asyncio.subprocess.DEVNULL,
+    ):
+        """Run a PowerShell script as a headless subprocess (no window flash)."""
+        return await asyncio.create_subprocess_exec(
+            'powershell', '-NoProfile', '-NonInteractive', '-Command', script,
+            stdout=stdout,
+            stderr=stderr,
+            creationflags=self._CREATE_NO_WINDOW,
+        )
     
     @property
     def platform(self) -> Platform:
@@ -90,11 +118,7 @@ class WindowsAdapter(PlatformAdapter):
             Add-Type -AssemblyName System.Windows.Forms
             [System.Windows.Forms.SendKeys]::SendWait("^v")
             '''
-            proc = await asyncio.create_subprocess_exec(
-                'powershell', '-NoProfile', '-Command', ps_script,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL
-            )
+            proc = await self._run_powershell(ps_script)
             await proc.communicate()
             return proc.returncode == 0
         except Exception as e:
@@ -107,15 +131,18 @@ class WindowsAdapter(PlatformAdapter):
         Add-Type @"
         using System;
         using System.Runtime.InteropServices;
+        using System.Text;
         public class Win32 {
             [DllImport("user32.dll")]
             public static extern IntPtr GetForegroundWindow();
             [DllImport("user32.dll")]
-            public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);
+            public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
             [DllImport("user32.dll")]
             public static extern int GetWindowTextLength(IntPtr hWnd);
             [DllImport("user32.dll", SetLastError = true)]
             public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+            [DllImport("user32.dll", CharSet = CharSet.Auto)]
+            public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
         }
 "@
         $hWnd = [Win32]::GetForegroundWindow()
@@ -123,10 +150,12 @@ class WindowsAdapter(PlatformAdapter):
         $sb = New-Object System.Text.StringBuilder($length + 1)
         [Win32]::GetWindowText($hWnd, $sb, $sb.Capacity) | Out-Null
         $title = $sb.ToString()
-        $pid = 0
-        [Win32]::GetWindowThreadProcessId($hWnd, [ref]$pid) | Out-Null
+        $procId = 0
+        [Win32]::GetWindowThreadProcessId($hWnd, [ref]$procId) | Out-Null
+        $cb = New-Object System.Text.StringBuilder(256)
+        [Win32]::GetClassName($hWnd, $cb, 256) | Out-Null
         # Use a delimiter unlikely to appear in window titles
-        Write-Output ("{0}\u001F{1}\u001F{2}" -f $title, $hWnd, $pid)
+        Write-Output ("{0}\u001F{1}\u001F{2}\u001F{3}" -f $title, $hWnd, $procId, $cb.ToString())
         '''
         try:
             proc = await asyncio.create_subprocess_exec(
@@ -136,14 +165,15 @@ class WindowsAdapter(PlatformAdapter):
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                output = stdout.decode().strip()
+                output = _decode(stdout).strip()
                 # Split by Unicode Unit Separator (U+001F)
-                parts = output.split('\u001F')
-                if len(parts) >= 3:
+                parts = output.split('\u001f')
+                if len(parts) >= 4:
                     return {
                         'id': parts[1],
                         'title': parts[0],
                         'pid': int(parts[2]) if parts[2].isdigit() else None,
+                        'class': parts[3],
                     }
         except Exception as e:
             logger.debug(f"Get active window failed: {e}")
@@ -169,10 +199,12 @@ class WindowsAdapter(PlatformAdapter):
             public static extern int GetWindowTextLength(IntPtr hWnd);
             [DllImport("user32.dll", SetLastError = true)]
             public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+            [DllImport("user32.dll", CharSet = CharSet.Auto)]
+            public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
             public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-            
-            public static List<Dictionary<string, object>> windows = new List<Dictionary<string, object>>();
-            
+
+            public static List<string> windows = new List<string>();
+
             public static bool Callback(IntPtr hWnd, IntPtr lParam) {
                 if (IsWindowVisible(hWnd)) {
                     int length = GetWindowTextLength(hWnd);
@@ -182,17 +214,18 @@ class WindowsAdapter(PlatformAdapter):
                         string title = sb.ToString();
                         uint procId = 0;
                         GetWindowThreadProcessId(hWnd, out procId);
-                        windows.Add(new Dictionary<string, object> {
-                            { "hWnd", hWnd.ToString() },
-                            { "title", title },
-                            { "pid", (int)procId }
-                        });
+                        StringBuilder cb = new StringBuilder(256);
+                        GetClassName(hWnd, cb, 256);
+                        // Escape delimiters inside fields, join with unit separator
+                        string t = title.Replace("\\u001F", " ");
+                        string c = cb.ToString().Replace("\\u001F", " ");
+                        windows.Add(t + "\\u001F" + hWnd.ToString() + "\\u001F" + ((int)procId).ToString() + "\\u001F" + c);
                     }
                 }
                 return true;
             }
-            
-            public static List<Dictionary<string, object>> GetWindows() {
+
+            public static List<string> GetWindows() {
                 windows.Clear();
                 EnumWindows(Callback, IntPtr.Zero);
                 return windows;
@@ -200,7 +233,7 @@ class WindowsAdapter(PlatformAdapter):
         }
 "@
 
-[Win32]::GetWindows() | ConvertTo-Json -Compress
+[Win32]::GetWindows() | ForEach-Object { $_ }
         '''
         try:
             proc = await asyncio.create_subprocess_exec(
@@ -210,7 +243,20 @@ class WindowsAdapter(PlatformAdapter):
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                return json.loads(stdout.decode())
+                windows = []
+                for line in _decode(stdout).splitlines():
+                    line = line.strip()
+                    if not line:
+                        continue
+                    parts = line.split('\u001f')
+                    if len(parts) >= 4:
+                        windows.append({
+                            'id': parts[1],
+                            'title': parts[0],
+                            'pid': int(parts[2]) if parts[2].isdigit() else None,
+                            'class': parts[3],
+                        })
+                return windows
         except Exception as e:
             logger.debug(f"List windows failed: {e}")
         return []
@@ -233,11 +279,7 @@ class WindowsAdapter(PlatformAdapter):
         [Win32]::SetForegroundWindow($hWnd)
         '''
         try:
-            proc = await asyncio.create_subprocess_exec(
-                'powershell', '-NoProfile', '-Command', ps_script,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL
-            )
+            proc = await self._run_powershell(ps_script)
             await proc.communicate()
             return proc.returncode == 0
         except Exception as e:
@@ -258,11 +300,7 @@ class WindowsAdapter(PlatformAdapter):
         [System.Windows.Forms.SendKeys]::SendWait("{sendkeys}")
         '''
         try:
-            proc = await asyncio.create_subprocess_exec(
-                'powershell', '-NoProfile', '-Command', ps_script,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL
-            )
+            proc = await self._run_powershell(ps_script)
             await proc.communicate()
             return proc.returncode == 0
         except Exception as e:
@@ -385,7 +423,11 @@ class WindowsApplicationDiscovery:
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                installed = json.loads(stdout.decode())
+                installed = json.loads(_decode(stdout))
+                # ConvertTo-Json yields a single object (dict) when exactly one
+                # app matches; normalize to a list.
+                if isinstance(installed, dict):
+                    installed = [installed]
                 for app in installed:
                     if app.get('ExecutablePath'):
                         apps.append({
@@ -426,20 +468,32 @@ class WindowsApplicationDiscovery:
         
         program_files = [Path(os.environ.get('ProgramFiles', 'C:\\Program Files')),
                         Path(os.environ.get('ProgramFiles(x86)', 'C:\\Program Files (x86)'))]
-        
+
+        # Walk each Program Files tree once instead of once per known app
+        # (rglob per app name previously walked the whole tree ~20 times).
+        found: dict = {}
         for pf in program_files:
-            for exe_name, display_name in known_apps.items():
-                for exe_path in pf.rglob(exe_name):
-                    if exe_path.is_file():
-                        apps.append({
-                            'name': display_name,
-                            'executable': exe_name,
-                            'path': exe_path,
-                            'categories': [],
-                            'mime_types': [],
-                        })
-                        break
-        
+            if not pf.exists():
+                continue
+            try:
+                for exe_path in pf.rglob('*.exe'):
+                    name = exe_path.name.lower()
+                    if name in known_apps and name not in found:
+                        found[name] = exe_path
+            except (PermissionError, OSError):
+                continue
+
+        for exe_name, display_name in known_apps.items():
+            exe_path = found.get(exe_name.lower())
+            if exe_path and exe_path.is_file():
+                apps.append({
+                    'name': display_name,
+                    'executable': exe_name,
+                    'path': exe_path,
+                    'categories': [],
+                    'mime_types': [],
+                })
+
         return apps
 
 

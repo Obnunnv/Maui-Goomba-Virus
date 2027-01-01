@@ -42,8 +42,9 @@ class EngineState:
 class RelentlessEngine:
     """Main orchestration engine."""
     
-    def __init__(self, config_path: Optional[Path] = None):
+    def __init__(self, config_path: Optional[Path] = None, config_overrides: Optional[Dict[str, Any]] = None):
         self._config_path = config_path
+        self._config_overrides = config_overrides or {}
         self._config_manager: Optional[ConfigManager] = None
         self._config: Dict[str, Any] = {}
         
@@ -75,6 +76,12 @@ class RelentlessEngine:
             # Load configuration
             self._config_manager = get_config_manager(self._config_path)
             self._config = self._config_manager.load()
+            
+            # Apply runtime overrides from CLI (not persisted to user config)
+            if self._config_overrides:
+                self._config = self._deep_merge(self._config, self._config_overrides)
+                # Also update the config manager so validate() sees the overrides
+                self._config_manager._config = self._config
             
             # Validate configuration
             errors = self._config_manager.validate()
@@ -170,6 +177,7 @@ class RelentlessEngine:
                 self._config
             )
             self._scheduler.set_current_image(self._state.current_image)
+            self._scheduler.set_complete_callback(self._on_scheduler_complete)
             
             # Setup signal handlers
             self._setup_signals()
@@ -194,8 +202,14 @@ class RelentlessEngine:
         """Setup signal handlers for graceful shutdown."""
         def signal_handler(signum, frame):
             logger.info(f"Received signal {signum}, initiating shutdown...")
-            asyncio.create_task(self.stop())
-        
+            try:
+                asyncio.create_task(self.stop())
+            except RuntimeError:
+                # No running loop in this context (e.g. signal arrived between
+                # loop phases) - request shutdown via the flag instead.
+                self._emergency_stop = True
+                self._shutdown_event.set()
+
         for sig in (signal.SIGTERM, signal.SIGINT):
             try:
                 signal.signal(sig, signal_handler)
@@ -207,26 +221,44 @@ class RelentlessEngine:
         if self._state.running:
             logger.warning("Engine already running")
             return True
-        
+
         if not self._scheduler:
             logger.error("Engine not initialized")
             return False
-        
+
         # Start periodic discovery
         await self._discovery.start_periodic_discovery()
-        
+
         # Start scheduler
         await self._scheduler.start()
-        
+
         self._state.running = True
         self._state.session_stats = SessionStats()
         self._shutdown_event.clear()
-        
+
         # Notify callbacks
         await self._notify_callbacks('started')
-        
+
         logger.info("Automation engine started")
         return True
+
+    async def _on_scheduler_complete(self) -> None:
+        """Handle the scheduler finishing on its own (max actions reached).
+
+        Runs inside the scheduler's task, so it must NOT await scheduler.stop()
+        (that would await the task itself); it only marks state and releases
+        waiters so the CLI can shut down cleanly.
+        """
+        logger.info("Scheduler finished - max actions per session reached")
+        self._state.running = False
+        if self._state.session_stats:
+            self._state.session_stats.stopped_at = datetime.now()
+        if self._registry:
+            self._registry.save_cache()
+        if self._discovery:
+            await self._discovery.stop_periodic_discovery()
+        self._shutdown_event.set()
+        await self._notify_callbacks('stopped')
     
     async def stop(self) -> None:
         """Stop the automation engine."""
@@ -279,9 +311,11 @@ class RelentlessEngine:
         """Emergency stop - immediate shutdown with state restoration."""
         logger.warning("EMERGENCY STOP triggered")
         self._emergency_stop = True
-        
-        # Use emergency revert manager if available
-        if self._emergency_manager:
+
+        # Use emergency revert manager if available and not already handling
+        # a revert (the manager calls back into this method during its own
+        # shutdown phase - re-entering it would deadlock on its lock).
+        if self._emergency_manager and not self._emergency_manager.is_reverting:
             await self._emergency_manager.emergency_revert()
         else:
             await self.stop()
@@ -448,11 +482,27 @@ class RelentlessEngine:
         if self._emergency_manager:
             return self._emergency_manager.get_status()
         return {'enabled': False, 'error': 'Emergency manager not initialized'}
+    
+    def get_config(self) -> Dict[str, Any]:
+        """Get the current configuration."""
+        return self._config
+    
+    @staticmethod
+    def _deep_merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
+        """Deep merge two dictionaries."""
+        import copy
+        result = copy.deepcopy(base)
+        for key, value in override.items():
+            if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+                result[key] = RelentlessEngine._deep_merge(result[key], value)
+            else:
+                result[key] = copy.deepcopy(value)
+        return result
 
 
-async def create_engine(config_path: Optional[Path] = None) -> Optional[RelentlessEngine]:
+async def create_engine(config_path: Optional[Path] = None, config_overrides: Optional[Dict[str, Any]] = None) -> Optional[RelentlessEngine]:
     """Factory function to create and initialize engine."""
-    engine = RelentlessEngine(config_path)
+    engine = RelentlessEngine(config_path, config_overrides)
     if await engine.initialize():
         return engine
     await engine.cleanup()

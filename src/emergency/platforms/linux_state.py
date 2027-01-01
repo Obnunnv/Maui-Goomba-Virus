@@ -76,13 +76,13 @@ class LinuxStateHandler(PlatformStateHandler):
             # Get text from clipboard
             if self._display_server == 'wayland' and self._has_wl_clipboard():
                 proc = await asyncio.create_subprocess_exec(
-                    'wl-paste', '--type', 'text',
+                    'wl-paste', '--type', 'text/plain',
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.DEVNULL
                 )
                 stdout, _ = await proc.communicate()
                 if proc.returncode == 0:
-                    text = stdout.decode().strip()
+                    text = stdout.decode(errors='replace').strip()
                     if text:
                         state.text_content = text
                         self._saved_clipboard_text = text
@@ -96,7 +96,7 @@ class LinuxStateHandler(PlatformStateHandler):
                     )
                     stdout, _ = await proc.communicate()
                     if proc.returncode == 0:
-                        text = stdout.decode().strip()
+                        text = stdout.decode(errors='replace').strip()
                         if text:
                             state.text_content = text
                             self._saved_clipboard_text = text
@@ -109,7 +109,7 @@ class LinuxStateHandler(PlatformStateHandler):
                     )
                     stdout, _ = await proc.communicate()
                     if proc.returncode == 0:
-                        text = stdout.decode().strip()
+                        text = stdout.decode(errors='replace').strip()
                         if text:
                             state.text_content = text
                             self._saved_clipboard_text = text
@@ -142,7 +142,7 @@ class LinuxStateHandler(PlatformStateHandler):
                     )
                     _, stderr = await proc.communicate(state.image_data)
                     if proc.returncode != 0:
-                        errors.append(f"wl-copy failed: {stderr.decode()}")
+                        errors.append(f"wl-copy failed: {stderr.decode(errors='replace')}")
                 elif self._display_server == 'x11' and self._has_xclip():
                     proc = await asyncio.create_subprocess_exec(
                         'xclip', '-selection', 'clipboard', '-t', f'image/{state.image_format or "png"}',
@@ -152,7 +152,7 @@ class LinuxStateHandler(PlatformStateHandler):
                     )
                     _, stderr = await proc.communicate(state.image_data)
                     if proc.returncode != 0:
-                        errors.append(f"xclip failed: {stderr.decode()}")
+                        errors.append(f"xclip failed: {stderr.decode(errors='replace')}")
                 else:
                     errors.append("No clipboard tool available for images")
             
@@ -160,14 +160,14 @@ class LinuxStateHandler(PlatformStateHandler):
             if state.text_content:
                 if self._display_server == 'wayland' and self._has_wl_clipboard():
                     proc = await asyncio.create_subprocess_exec(
-                        'wl-copy', '--type', 'text',
+                        'wl-copy', '--type', 'text/plain',
                         stdin=asyncio.subprocess.PIPE,
                         stdout=asyncio.subprocess.DEVNULL,
                         stderr=asyncio.subprocess.PIPE
                     )
                     _, stderr = await proc.communicate(state.text_content.encode('utf-8'))
                     if proc.returncode != 0:
-                        errors.append(f"wl-copy text failed: {stderr.decode()}")
+                        errors.append(f"wl-copy text failed: {stderr.decode(errors='replace')}")
                 elif self._display_server == 'x11' and self._has_xclip():
                     proc = await asyncio.create_subprocess_exec(
                         'xclip', '-selection', 'clipboard',
@@ -177,7 +177,7 @@ class LinuxStateHandler(PlatformStateHandler):
                     )
                     _, stderr = await proc.communicate(state.text_content.encode('utf-8'))
                     if proc.returncode != 0:
-                        errors.append(f"xclip text failed: {stderr.decode()}")
+                        errors.append(f"xclip text failed: {stderr.decode(errors='replace')}")
                 elif self._display_server == 'x11' and self._has_xsel():
                     proc = await asyncio.create_subprocess_exec(
                         'xsel', '-b', '-i',
@@ -187,7 +187,7 @@ class LinuxStateHandler(PlatformStateHandler):
                     )
                     _, stderr = await proc.communicate(state.text_content.encode('utf-8'))
                     if proc.returncode != 0:
-                        errors.append(f"xsel text failed: {stderr.decode()}")
+                        errors.append(f"xsel text failed: {stderr.decode(errors='replace')}")
                 else:
                     errors.append("No clipboard tool available for text")
         
@@ -207,14 +207,9 @@ class LinuxStateHandler(PlatformStateHandler):
         
         try:
             if self._display_server == 'x11' and self._has_wmctrl():
-                # Get active window
-                proc = await asyncio.create_subprocess_exec(
-                    'wmctrl', '-a', '-i',
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.DEVNULL
-                )
-                # Actually, wmctrl -l lists windows, -a activates
-                # Use xprop to get active window
+                # Get active window via xprop (the previous stray
+                # `wmctrl -a -i` call here spawned an unawaited subprocess that
+                # could activate a window as a side effect).
                 proc = await asyncio.create_subprocess_exec(
                     'xprop', '-root', '_NET_ACTIVE_WINDOW',
                     stdout=asyncio.subprocess.PIPE,
@@ -222,7 +217,7 @@ class LinuxStateHandler(PlatformStateHandler):
                 )
                 stdout, _ = await proc.communicate()
                 if proc.returncode == 0:
-                    output = stdout.decode().strip()
+                    output = stdout.decode(errors='replace').strip()
                     # Format: _NET_ACTIVE_WINDOW(WINDOW): window id # 0x123456
                     if '0x' in output:
                         win_id = output.split('0x')[-1].strip()
@@ -237,7 +232,7 @@ class LinuxStateHandler(PlatformStateHandler):
                         stdout, _ = await proc.communicate()
                         if proc.returncode == 0:
                             # Parse: _NET_WM_NAME(UTF8_STRING) = "Title"
-                            title_out = stdout.decode().strip()
+                            title_out = stdout.decode(errors='replace').strip()
                             if '=' in title_out:
                                 title = title_out.split('=', 1)[1].strip().strip('"')
                                 state.active_window_title = title
@@ -250,7 +245,7 @@ class LinuxStateHandler(PlatformStateHandler):
                         )
                         stdout, _ = await proc.communicate()
                         if proc.returncode == 0:
-                            pid_out = stdout.decode().strip()
+                            pid_out = stdout.decode(errors='replace').strip()
                             if '=' in pid_out:
                                 pid = pid_out.split('=')[1].strip()
                                 if pid.isdigit():
@@ -264,7 +259,7 @@ class LinuxStateHandler(PlatformStateHandler):
                 )
                 stdout, _ = await proc.communicate()
                 if proc.returncode == 0:
-                    for line in stdout.decode().strip().split('\n'):
+                    for line in stdout.decode(errors='replace').strip().split('\n'):
                         parts = line.split()
                         if len(parts) >= 7:
                             win_id = parts[0]
@@ -318,7 +313,7 @@ class LinuxStateHandler(PlatformStateHandler):
                 if proc.returncode == 0:
                     restored += 1
                 else:
-                    errors.append(f"Failed to activate window: {stderr.decode()}")
+                    errors.append(f"Failed to activate window: {stderr.decode(errors='replace')}")
             
             # Restore window positions
             for win_id, pos in state.window_positions.items():
@@ -337,7 +332,7 @@ class LinuxStateHandler(PlatformStateHandler):
                     if proc.returncode == 0:
                         restored += 1
                     else:
-                        errors.append(f"Failed to position window {win_id}: {stderr.decode()}")
+                        errors.append(f"Failed to position window {win_id}: {stderr.decode(errors='replace')}")
                 except Exception as e:
                     errors.append(f"Window {win_id}: {e}")
         
@@ -366,7 +361,7 @@ class LinuxStateHandler(PlatformStateHandler):
                 )
                 stdout, _ = await proc.communicate()
                 if proc.returncode == 0:
-                    output = stdout.decode().strip()
+                    output = stdout.decode(errors='replace').strip()
                     if '0x' in output:
                         win_id = '0x' + output.split('0x')[-1].strip()
                         
@@ -378,7 +373,7 @@ class LinuxStateHandler(PlatformStateHandler):
                         )
                         stdout, _ = await proc.communicate()
                         if proc.returncode == 0:
-                            pid_out = stdout.decode().strip()
+                            pid_out = stdout.decode(errors='replace').strip()
                             if '=' in pid_out:
                                 pid = pid_out.split('=')[1].strip()
                                 if pid.isdigit():
@@ -392,7 +387,7 @@ class LinuxStateHandler(PlatformStateHandler):
                         )
                         stdout, _ = await proc.communicate()
                         if proc.returncode == 0:
-                            class_out = stdout.decode().strip()
+                            class_out = stdout.decode(errors='replace').strip()
                             # WM_CLASS(STRING) = "instance", "class"
                             if '=' in class_out:
                                 parts = class_out.split('=', 1)[1].strip().split(',')
@@ -429,7 +424,7 @@ class LinuxStateHandler(PlatformStateHandler):
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                for line in stdout.decode().strip().split('\n'):
+                for line in stdout.decode(errors='replace').strip().split('\n'):
                     parts = line.split()
                     if len(parts) >= 3:
                         win_id = parts[0]
@@ -445,7 +440,7 @@ class LinuxStateHandler(PlatformStateHandler):
                                 name="restore_application_state",
                                 description=f"Restore focus to {state.focused_app_name or 'application'}",
                                 result=RestoreResult.SUCCESS if proc.returncode == 0 else RestoreResult.FAILED,
-                                error=stderr.decode() if proc.returncode != 0 else None,
+                                error=stderr.decode(errors='replace') if proc.returncode != 0 else None,
                             )
         
         except Exception as e:

@@ -23,6 +23,11 @@ from ..config.manager import get_config_manager
 logger = get_logger(__name__)
 
 
+def _decode(raw: bytes) -> str:
+    """Decode subprocess output tolerantly (window titles may be non-UTF-8)."""
+    return raw.decode(errors='replace')
+
+
 class LinuxAdapter(PlatformAdapter):
     """Linux platform adapter using X11/Wayland tools."""
     
@@ -141,7 +146,7 @@ class LinuxAdapter(PlatformAdapter):
             if proc.returncode != 0:
                 return None
             
-            window_id = stdout.decode().strip()
+            window_id = _decode(stdout).strip()
             if not window_id:
                 return None
             
@@ -161,7 +166,7 @@ class LinuxAdapter(PlatformAdapter):
                 stderr=asyncio.subprocess.DEVNULL
             )
             stdout, _ = await proc.communicate()
-            name = stdout.decode().strip() if proc.returncode == 0 else "Unknown"
+            name = _decode(stdout).strip() if proc.returncode == 0 else "Unknown"
             
             # Get window PID
             proc = await asyncio.create_subprocess_exec(
@@ -170,7 +175,7 @@ class LinuxAdapter(PlatformAdapter):
                 stderr=asyncio.subprocess.DEVNULL
             )
             stdout, _ = await proc.communicate()
-            pid = int(stdout.decode().strip()) if proc.returncode == 0 and stdout.decode().strip().isdigit() else None
+            pid = int(_decode(stdout).strip()) if proc.returncode == 0 and _decode(stdout).strip().isdigit() else None
             
             # Get window class
             proc = await asyncio.create_subprocess_exec(
@@ -181,7 +186,7 @@ class LinuxAdapter(PlatformAdapter):
             stdout, _ = await proc.communicate()
             wm_class = ""
             if proc.returncode == 0:
-                match = re.search(r'WM_CLASS\(STRING\) = "([^"]+)"', stdout.decode())
+                match = re.search(r'WM_CLASS\(STRING\) = "([^"]+)"', _decode(stdout))
                 if match:
                     wm_class = match.group(1)
             
@@ -206,7 +211,7 @@ class LinuxAdapter(PlatformAdapter):
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                match = re.search(r'_NET_WM_DESKTOP.*= (\d+)', stdout.decode())
+                match = re.search(r'_NET_WM_DESKTOP.*= (\d+)', _decode(stdout))
                 if match:
                     return int(match.group(1))
         except:
@@ -229,7 +234,7 @@ class LinuxAdapter(PlatformAdapter):
                 return []
             
             windows = []
-            for line in stdout.decode().strip().split('\n'):
+            for line in _decode(stdout).strip().split('\n'):
                 if not line:
                     continue
                 parts = line.split(None, 4)

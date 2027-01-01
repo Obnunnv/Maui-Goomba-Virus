@@ -100,6 +100,13 @@ Examples:
         )
         
         parser.add_argument(
+            '--ui',
+            choices=['cli', 'tui'],
+            default=None,
+            help='Interface type (cli or tui). Defaults to config value, or cli.'
+        )
+        
+        parser.add_argument(
             '--version',
             action='version',
             version='Relentless Image Persistence 1.0.0'
@@ -117,29 +124,27 @@ Examples:
         # Handle config
         config_path = Path(parsed.config) if parsed.config else None
         
-        # Load base config
-        config_manager = get_config_manager(config_path)
-        config = config_manager.load()
-        
-        # Override with CLI args
+        # Build runtime overrides from CLI args.
+        # NOTE: CLI arguments are runtime overrides only - they are deliberately
+        # NOT persisted to the user's config file (that previously caused
+        # --image/--dry-run etc. to silently stick across future runs, and the
+        # overrides were lost entirely when the user config was read-only).
+        overrides: dict = {}
         if parsed.image:
-            config.setdefault('image', {})['source_path'] = parsed.image
+            overrides.setdefault('image', {})['source_path'] = parsed.image
         if parsed.dry_run:
-            config.setdefault('core', {})['dry_run'] = True
+            overrides.setdefault('core', {})['dry_run'] = True
         if parsed.max_actions:
-            config.setdefault('core', {})['max_actions_per_session'] = parsed.max_actions
+            overrides.setdefault('core', {})['max_actions_per_session'] = parsed.max_actions
         if parsed.min_delay:
-            config.setdefault('core', {})['min_delay'] = parsed.min_delay
+            overrides.setdefault('core', {})['min_delay'] = parsed.min_delay
         if parsed.no_browser:
-            config.setdefault('destinations', {})['browser'] = False
+            overrides.setdefault('destinations', {})['browser'] = False
         if parsed.no_notifications:
-            config.setdefault('destinations', {})['notifications'] = False
+            overrides.setdefault('destinations', {})['notifications'] = False
         
-        # Save merged config
-        config_manager.save_user_config(config)
-        
-        # Create engine
-        self._engine = await create_engine(config_path)
+        # Create engine with runtime overrides applied
+        self._engine = await create_engine(config_path, config_overrides=overrides or None)
         if not self._engine:
             logger.error("Failed to create engine")
             return 1
@@ -150,6 +155,14 @@ Examples:
             
             if parsed.discover_only:
                 return await self._discover_only()
+            
+            # Determine interface: CLI flag > config value > CLI default
+            ui_type = parsed.ui
+            if ui_type is None:
+                ui_type = (self._engine.get_config().get('ui', {}) or {}).get('type', 'cli')
+            
+            if ui_type == 'tui':
+                return await self._run_tui()
             
             # Run main loop
             return await self._run_main()
@@ -230,6 +243,31 @@ Examples:
         
         return 0
     
+    async def _run_tui(self) -> int:
+        """Run the TUI interface."""
+        from .tui import CURSES_AVAILABLE, run_tui
+        
+        if not CURSES_AVAILABLE:
+            print("TUI requires 'curses' which is not available on this platform.")
+            print("Falling back to CLI mode...\n")
+            return await self._run_main()
+        
+        # Start engine first
+        if not await self._engine.start():
+            logger.error("Failed to start engine")
+            return 1
+        
+        # Run TUI in a thread (curses is blocking)
+        import asyncio
+        loop = asyncio.get_running_loop()
+        await loop.run_in_executor(None, run_tui, self._engine)
+        
+        # After TUI exits, stop the engine
+        await self._engine.stop()
+        self._print_final_stats()
+        
+        return 0
+    
     def _on_started(self, engine: RelentlessEngine) -> None:
         print("Engine started. Distributing image...")
     
@@ -273,5 +311,26 @@ async def main(args: Optional[List[str]] = None) -> int:
     return await cli.run(args)
 
 
+def cli_main(args: Optional[List[str]] = None) -> int:
+    """Synchronous entry point for the console script.
+
+    Console-script wrappers call this directly; the async coroutine must be
+    driven with asyncio.run() here, otherwise the wrapper would receive a
+    coroutine object instead of an exit code.
+    """
+    # Windows consoles often use a legacy codepage (cp1252 etc.) that cannot
+    # encode symbols like '✓' used in CLI output; reconfigure to UTF-8 with
+    # replacement so printing never crashes the CLI.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding='utf-8', errors='replace')
+        except (AttributeError, ValueError):
+            pass
+    try:
+        return asyncio.run(main(args))
+    except KeyboardInterrupt:
+        return 130
+
+
 if __name__ == '__main__':
-    sys.exit(asyncio.run(main()))
+    sys.exit(cli_main())

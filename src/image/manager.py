@@ -44,23 +44,20 @@ class ImageManager:
 
     def _get_default_image_path(self) -> Path | None:
         """Get the path to the bundled default image."""
-        # Try importlib.resources first (works for installed packages)
+        # Installed package: src/assets/default.webp shipped as package data.
         try:
             with importlib_resources.as_file(
-                importlib_resources.files('src.mgv.assets').joinpath('default.webp')
+                importlib_resources.files('src').joinpath('assets/default.webp')
             ) as path:
-                return Path(path)
+                if path.exists():
+                    return Path(path)
         except (ImportError, AttributeError, FileNotFoundError, ModuleNotFoundError):
             pass
-        # Fallback: relative to this module (dev mode)
+        # Dev mode: relative to this module (src/image -> src/assets).
         here = Path(__file__).resolve()
-        candidate = here.parent.parent / 'mgv' / 'assets' / 'default.webp'
+        candidate = here.parent.parent / 'assets' / 'default.webp'
         if candidate.exists():
             return candidate
-        # Fallback: relative to current working directory (dev mode)
-        cwd_candidate = Path('src/mgv/assets/default.webp')
-        if cwd_candidate.exists():
-            return cwd_candidate
         return None
 
     def load_source_image(self, path: str | None = None) -> ImageValidationResult:

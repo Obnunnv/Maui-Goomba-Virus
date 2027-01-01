@@ -30,3 +30,46 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile('install.ps1', [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { throw ($errors | Out-String) }
+
+  installer-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Install twice and verify lifecycle (Linux and macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/mgv-data"
+          export MGV_TEST_MODE=1
+          curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.sh | bash
+          mgv="$HOME/.local/bin/mgv"
+          "$mgv" status
+          curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.sh | bash
+          "$mgv" status
+          "$mgv" stop
+          "$mgv" uninstall
+          test ! -e "$XDG_DATA_HOME/mgv"
+          test ! -e "$mgv"
+      - name: Install twice and verify lifecycle (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:MGV_TEST_MODE = '1'
+          $source = 'https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1'
+          Invoke-RestMethod $source | Invoke-Expression
+          $mgv = Join-Path $env:LOCALAPPDATA 'MGV\bin\mgv.exe'
+          & $mgv status
+          Invoke-RestMethod $source | Invoke-Expression
+          & $mgv status
+          & $mgv stop
+          & $mgv uninstall
+          Start-Sleep -Seconds 15
+          if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'MGV')) {
+            throw 'MGV uninstall did not remove its private installation.'
+          }

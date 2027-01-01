@@ -32,4 +32,4 @@ mgv uninstall
 
 Windows and macOS use their built-in desktop tools. Linux supports GNOME wallpaper, X11 paste, and X11 or Wayland clipboard; Wayland global paste is disabled because desktops do not provide a reliable common interface. On macOS, macOS may ask for Accessibility permission before paste can be sent. Other Linux desktops report wallpaper controls as unavailable.
 
-The included CI matrix is set up to run the test suite on Ubuntu, macOS, and Windows. Native desktop behavior and the live installers still need end-to-end testing on each operating system; this rebuild was tested locally on Windows with desktop APIs mocked.
+CI runs the test suite on Ubuntu, macOS, and Windows, and smoke-tests install, reinstall, status, stop, and uninstall through the published one-command installers. Those installer checks use MGV's no-op test mode; native desktop behavior is covered by mocked platform tests. The local Windows run also used mocked desktop APIs.

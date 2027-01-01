@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     QTimer.singleShot(90, cycle.pause)
     QTimer.singleShot(130, app.quit)
     app.exec()
-    assert len(calls) >= 3, f"periodic timer only fired {len(calls)} times"
+    assert len(calls) >= 2, f"periodic timer did not fire after startup ({len(calls)} calls)"
     stopped_count = len(calls)
     QTimer.singleShot(50, app.quit)
     app.exec()

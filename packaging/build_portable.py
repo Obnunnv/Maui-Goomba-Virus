@@ -114,10 +114,26 @@ def verify_image_is_packaged(executable: Path, app_bundle: Path | None = None) -
         from PyInstaller.archive.readers import CArchiveReader
 
         archive = CArchiveReader(str(executable))
-        names = [name for name in archive.toc if name.endswith("mgv/assets/MGV.png") or name == "mgv/assets/MGV.png"]
+        names = [
+            name
+            for name in archive.toc
+            if Path(str(name).replace("\\", "/")).name.casefold() == "mgv.png"
+        ]
         if len(names) != 1:
-            raise SystemExit(f"Expected one packaged MGV image in {executable}; found {names}.")
+            candidates = [name for name in archive.toc if "mgv" in str(name).casefold()]
+            raise SystemExit(
+                f"Expected one packaged MGV image in {executable}; found {names}. "
+                f"MGV archive entries: {candidates}"
+            )
         digest = hashlib.sha256(archive.extract(names[0])).hexdigest().upper()
+        if platform.system().lower() == "windows":
+            scripts = [
+                name
+                for name in archive.toc
+                if Path(str(name).replace("\\", "/")).name.casefold() == "desktop_overlay.ps1"
+            ]
+            if len(scripts) != 1:
+                raise SystemExit(f"Expected the Windows desktop overlay in {executable}; found {scripts}.")
     if digest != expected:
         raise SystemExit(f"Packaged image SHA-256 mismatch: {digest}")
 

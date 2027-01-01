@@ -9,13 +9,21 @@ Maui Goomba Virus (MGV)
 
 ### Windows
 ```powershell
-irm https://raw.githubusercontent.com/Obnunnv/maui-goomba-virus/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/install.ps1 | iex
 ```
 
 ### Linux / macOS
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Obnunnv/maui-goomba-virus/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/install.sh | bash
 ```
+
+That's the only command. The installer:
+- Installs Python 3.10+ if it's missing (and desktop helper tools on Linux)
+- Sets up MGV in its own isolated folder — it cannot touch your system Python
+- **Starts MGV automatically** and tells you when it's ready
+- Is safe to run again anytime — it upgrades in place, never creating duplicates
+
+No image yet? MGV ships with a built-in default; point it at your own with `mgv start --image ~/Pictures/photo.png`.
 
 ---
 
@@ -27,30 +35,23 @@ Give MGV an image, and it will persistently place that image across your desktop
 - Opens new tabs with the image
 - Saves copies to your Pictures folder
 - Desktop notifications with the image
-- ets as desktop background (opt-in)
+- Sets as desktop background (opt-in)
 
 ---
 
-## Quick Start
+## Start, Stop, Status
 
 ```bash
-# Basic usage
-mgv --image ~/Pictures/my-photo.png
-
-# See what would happen (dry run)
-mgv --image ~/Pictures/my-photo.png --dry-run
-
-# Interactive TUI mode
-mgv --image ~/Pictures/my-photo.png --tui
-
-# Enable wallpaper (opt-in)
-mgv --image ~/Pictures/my-photo.png --widgets
-
-# Check what MGV can do on this system
-mgv --doctor
+mgv start --image ~/Pictures/my-photo.png   # start in the background
+mgv status                                  # is it running?
+mgv stop                                    # stop it
 ```
 
-Press `Ctrl+C` to stop gracefully at any time.
+Two ways to stop, both fully clean (no leftover processes):
+- **`mgv stop`** — stops the background instance from any terminal
+- **`Ctrl+C`** — when running in the foreground (`mgv --image photo.png`)
+
+Prefer windows and buttons? `mgv start --image photo.png --tui` opens an interactive dashboard (press `e` for emergency stop, `q` to quit).
 
 ---
 
@@ -63,7 +64,7 @@ MGV works out of the box with sensible defaults. Create a config file only if yo
 
 ```yaml
 image:
-  source_path: "~/Pictures/my-image.png"  # Required
+  source_path: ""  # Optional - uses bundled MGV logo if empty
   
 destinations:
   clipboard: true
@@ -83,11 +84,11 @@ file_system:
 
 | OS | Requirements |
 |----|--------------|
-| **Linux** | `xdotool`, `xclip`/`wl-copy`, `wmctrl`, `python3-pil` (auto-installed on Ubuntu/Debian/Fedora/Arch) |
+| **Linux** | None to start — the installer adds Python (if needed) and `xdotool`, `xclip`/`wl-copy`, `wmctrl` |
 | **macOS** | Built-in tools (`osascript`, `screencapture`, `open`) - grant Accessibility permission |
 | **Windows** | PowerShell 5.1+ (built into Windows 10/11) |
 
-The installer will attempt to install missing dependencies automatically.
+Run `mgv --doctor` to check what MGV can use on your system.
 
 ---
 
@@ -95,16 +96,16 @@ The installer will attempt to install missing dependencies automatically.
 
 ### Windows
 ```powershell
-irm https://raw.githubusercontent.com/yourusername/maui-goomba-virus/main/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/uninstall.ps1 | iex
 ```
 
 ### Linux / macOS
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yourusername/maui-goomba-virus/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Obnunnv/relentless-image-persistence/master/uninstall.sh | bash
 ```
 
 Or manually:
-- Remove `mgv` command (`pip uninstall maui-goomba-virus`)
+- Stop and remove the command: `mgv stop`, then delete `~/.local/bin/mgv` and `~/.local/share/mgv` (Linux/macOS)
 - Remove config: `~/.config/mgv` (Linux/macOS) or `%APPDATA%\mgv` (Windows)
 - Remove data: `~/Pictures/MGVImages` (or your custom `output_dir`)
 

@@ -2,7 +2,7 @@
 
 A cross-platform desktop automation program that persistently distributes an image across your desktop - clipboard, applications, browsers, file system, notifications, and wallpaper.
 
-**Simple. Persistent. Respectful.**
+
 
 ---
 

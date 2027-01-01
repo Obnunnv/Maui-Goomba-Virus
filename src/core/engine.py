@@ -23,6 +23,7 @@ from ..browser.automation import create_browser_manager
 from ..discovery.providers import create_providers
 from ..registry.destination_registry import DestinationRegistry, DestinationDiscovery
 from ..scheduling.engine import SchedulingEngine, ActionExecutor, SchedulerState
+from ..emergency import EmergencyRevertManager, create_emergency_revert_manager
 
 
 logger = get_logger(__name__)
@@ -56,6 +57,9 @@ class RelentlessEngine:
         self._discovery: Optional[DestinationDiscovery] = None
         self._scheduler: Optional[SchedulingEngine] = None
         self._executor: Optional[ActionExecutor] = None
+        
+        # Emergency revert
+        self._emergency_manager: Optional[EmergencyRevertManager] = None
         
         # State
         self._state = EngineState()
@@ -170,6 +174,14 @@ class RelentlessEngine:
             # Setup signal handlers
             self._setup_signals()
             
+            # Initialize emergency revert manager
+            self._emergency_manager = await create_emergency_revert_manager(
+                self._config,
+                self,
+                self._platform_adapter,
+                self._clipboard_manager
+            )
+            
             logger.info("Engine initialized successfully")
             return True
             
@@ -264,10 +276,15 @@ class RelentlessEngine:
             logger.info("Engine resumed")
     
     async def emergency_stop(self) -> None:
-        """Emergency stop - immediate shutdown."""
+        """Emergency stop - immediate shutdown with state restoration."""
         logger.warning("EMERGENCY STOP triggered")
         self._emergency_stop = True
-        await self.stop()
+        
+        # Use emergency revert manager if available
+        if self._emergency_manager:
+            await self._emergency_manager.emergency_revert()
+        else:
+            await self.stop()
     
     async def wait_for_shutdown(self) -> None:
         """Wait for engine to shut down."""
@@ -389,6 +406,10 @@ class RelentlessEngine:
         if self._state.running:
             await self.stop()
         
+        # Cleanup emergency manager
+        if self._emergency_manager:
+            await self._emergency_manager.cleanup()
+        
         # Cleanup components
         if self._browser_manager:
             await self._browser_manager.cleanup()
@@ -403,6 +424,30 @@ class RelentlessEngine:
             self._image_manager.clear_cache()
         
         logger.info("Cleanup complete")
+    
+    def get_emergency_manager(self) -> Optional[EmergencyRevertManager]:
+        """Get the emergency revert manager."""
+        return self._emergency_manager
+    
+    def check_emergency_trigger(self, text: str) -> bool:
+        """
+        Manually check text for emergency trigger phrase.
+        
+        Args:
+            text: Text to check for trigger
+            
+        Returns:
+            True if trigger detected and emergency revert initiated
+        """
+        if self._emergency_manager:
+            return self._emergency_manager.manual_trigger(text)
+        return False
+    
+    def get_emergency_status(self) -> Dict[str, Any]:
+        """Get emergency revert system status."""
+        if self._emergency_manager:
+            return self._emergency_manager.get_status()
+        return {'enabled': False, 'error': 'Emergency manager not initialized'}
 
 
 async def create_engine(config_path: Optional[Path] = None) -> Optional[RelentlessEngine]:

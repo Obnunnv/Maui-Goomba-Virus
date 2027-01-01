@@ -239,7 +239,71 @@ This program is designed with **absolute respect for user autonomy**:
 
 **If the user closes the program, it closes. No arguments, warnings, guilt trips, or attempts to restart.**
 
-## Development
+## Emergency Revert
+
+The application includes a comprehensive emergency revert system triggered by typing the phrase **"arthur gamboa"** (case-insensitive, space-insensitive).
+
+### How It Works
+
+When the trigger phrase is detected:
+
+1. **Immediate Shutdown** - All automation stops instantly:
+   - Scheduler and scheduled actions cancelled
+   - Clipboard monitoring stopped
+   - Browser interactions terminated
+   - Background workers cleanly terminated
+   - New operations prevented
+
+2. **State Restoration** - Best-effort restoration of pre-automation state:
+   - Clipboard contents (images and text) restored
+   - Previously focused window/application restored
+   - Window positions and sizes restored (where supported)
+   - Temporary files cleaned up
+   - Configuration changes reverted
+
+3. **Report Generation** - Detailed report saved to `~/.local/share/relentless-image-persistence/emergency/reports/`
+
+### Trigger Detection
+
+The trigger phrase **"arthur gamboa"** is detected with:
+- **Case-insensitive**: `Arthur Gamboa`, `ARTHUR GAMBOA`, `arthur gamboa`
+- **Space-insensitive**: `arthurgamboa`, `arthur gamboa`, `arthur    gamboa`, `arthur\tgamboa`
+- **Normalized comparison**: Whitespace removed, case folded
+
+### Platform Support
+
+| Feature | Linux | macOS | Windows |
+|---------|-------|-------|---------|
+| Clipboard restore | ✅ | ✅ | ✅ |
+| Window focus restore | ✅ | ✅ | ✅ |
+| Window position restore | X11 only | Limited* | ✅ |
+| Application focus restore | ✅ | ✅ | ✅ |
+| Temp file cleanup | ✅ | ✅ | ✅ |
+
+*macOS window positioning requires Accessibility permissions
+
+### Configuration
+
+```yaml
+emergency:
+  enabled: true                    # Enable/disable emergency revert
+  trigger_phrase: "arthur gamboa"  # Custom trigger phrase
+  auto_snapshot: true              # Auto-capture state snapshots
+  snapshot_interval: 30            # Seconds between snapshots
+  max_snapshots: 10                # Maximum snapshots to retain
+  snapshot_dir: "~/.local/share/relentless-image-persistence/emergency/snapshots"
+  report_dir: "~/.local/share/relentless-image-persistence/emergency/reports"
+  confirm_manual: true             # Confirm before manual trigger
+```
+
+### Limitations
+
+- **Cannot reverse** images already sent to external applications, uploaded to websites, or viewed by others
+- **Wayland support** for window positioning is limited
+- **Global key detection** requires platform-specific permissions (stdin monitoring used by default)
+- **Window positions** on macOS require Accessibility permissions
+
+The emergency revert is designed to be a safety net - not a keylogger. Only the minimum input buffer needed to detect the trigger phrase is maintained, and it's cleared immediately after detection.
 
 ### Running Tests
 

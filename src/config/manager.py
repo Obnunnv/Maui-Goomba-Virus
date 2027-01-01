@@ -140,7 +140,18 @@ class ConfigManager:
     """Manages configuration loading, saving, and validation."""
     
     def __init__(self, config_path: Optional[Path] = None, user_config_path: Optional[Path] = None):
-        self._config_path = config_path or Path("config/default.yaml")
+        # Fix: Use package-relative path for default config, not CWD-relative
+        if config_path is None:
+            # Try to find config/default.yaml relative to this module's location
+            module_dir = Path(__file__).parent.parent.parent  # Go up from src/config/ to project root
+            default_config = module_dir / "config" / "default.yaml"
+            if default_config.exists():
+                config_path = default_config
+            else:
+                # Fallback to package data or user home
+                config_path = Path.home() / ".config" / "relentless-image-persistence" / "default.yaml"
+        
+        self._config_path = config_path
         self._user_config_path = user_config_path or Path("~/.config/relentless-image-persistence/config.yaml").expanduser()
         self._lock = threading.RLock()
         self._config: Dict[str, Any] = {}

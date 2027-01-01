@@ -4,13 +4,16 @@ Clipboard management for Relentless Image Persistence Automation.
 from __future__ import annotations
 import asyncio
 import subprocess
-import platform
 import shutil
+import base64
+import hashlib
+import tempfile
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from dataclasses import dataclass
 
 from ..core.types import Platform, ImageInfo
+from ..utils.platform import get_current_platform
 from ..utils.logging import get_logger
 
 
@@ -35,7 +38,7 @@ class ClipboardManager:
     
     def __init__(self, config: Dict[str, Any]):
         self.config = config
-        self._platform = Platform(platform.system().lower())
+        self._platform = get_current_platform()
         self._capabilities: Optional[ClipboardCapabilities] = None
         self._last_content: Optional[bytes] = None
         self._monitor_task: Optional[asyncio.Task] = None
@@ -233,25 +236,48 @@ class ClipboardManager:
         """Set image on Windows clipboard."""
         # Use PowerShell with .NET
         import base64
+        import tempfile
         b64 = base64.b64encode(image_bytes).decode()
         
+        # Use single $ for PowerShell variables (no special meaning in f-strings)
+        # Use [System.IO.MemoryStream]::new() to properly handle byte array
         ps_script = f'''
         Add-Type -AssemblyName System.Windows.Forms
         Add-Type -AssemblyName System.Drawing
         $bytes = [Convert]::FromBase64String("{b64}")
-        $stream = New-Object System.IO.MemoryStream($bytes)
+        $stream = [System.IO.MemoryStream]::new($bytes)
         $image = [System.Drawing.Image]::FromStream($stream)
         [System.Windows.Forms.Clipboard]::SetImage($image)
         '''
         
         try:
-            proc = await asyncio.create_subprocess_exec(
-                'powershell', '-NoProfile', '-Command', ps_script,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL
-            )
-            await proc.communicate()
-            return proc.returncode == 0
+            # For large base64 strings, write to temp file to avoid command line length limit
+            if len(ps_script) > 8000:  # Conservative limit for command line
+                with tempfile.NamedTemporaryFile(mode='w', suffix='.ps1', delete=False) as f:
+                    f.write(ps_script)
+                    temp_path = f.name
+                try:
+                    proc = await asyncio.create_subprocess_exec(
+                        'powershell', '-NoProfile', '-File', temp_path,
+                        stdout=asyncio.subprocess.DEVNULL,
+                        stderr=asyncio.subprocess.DEVNULL
+                    )
+                    await proc.communicate()
+                    return proc.returncode == 0
+                finally:
+                    import os
+                    try:
+                        os.unlink(temp_path)
+                    except:
+                        pass
+            else:
+                proc = await asyncio.create_subprocess_exec(
+                    'powershell', '-NoProfile', '-Command', ps_script,
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL
+                )
+                await proc.communicate()
+                return proc.returncode == 0
         except Exception as e:
             logger.debug(f"Windows clipboard failed: {e}")
             return False
@@ -391,7 +417,7 @@ class ClipboardManager:
             )
             return True
         elif self._platform == Platform.WINDOWS:
-            ps_script = '[System.Windows.Forms.Clipboard]::Clear()'
+            ps_script = 'Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::Clear()'
             await asyncio.create_subprocess_exec(
                 'powershell', '-NoProfile', '-Command', ps_script,
                 stdout=asyncio.subprocess.DEVNULL,

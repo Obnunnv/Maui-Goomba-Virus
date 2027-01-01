@@ -53,6 +53,7 @@ class WindowsAdapter(PlatformAdapter):
         """Cleanup resources."""
         if self._clipboard:
             await self._clipboard.cleanup()
+            self._clipboard = None
         self._initialized = False
     
     async def get_clipboard_image(self) -> Optional[bytes]:
@@ -124,7 +125,8 @@ class WindowsAdapter(PlatformAdapter):
         $title = $sb.ToString()
         $pid = 0
         [Win32]::GetWindowThreadProcessId($hWnd, [ref]$pid) | Out-Null
-        Write-Output "$title|$hWnd|$pid"
+        # Use a delimiter unlikely to appear in window titles
+        Write-Output ("{0}\u001F{1}\u001F{2}" -f $title, $hWnd, $pid)
         '''
         try:
             proc = await asyncio.create_subprocess_exec(
@@ -134,7 +136,9 @@ class WindowsAdapter(PlatformAdapter):
             )
             stdout, _ = await proc.communicate()
             if proc.returncode == 0:
-                parts = stdout.decode().strip().split('|')
+                output = stdout.decode().strip()
+                # Split by Unicode Unit Separator (U+001F)
+                parts = output.split('\u001F')
                 if len(parts) >= 3:
                     return {
                         'id': parts[1],
@@ -152,38 +156,51 @@ class WindowsAdapter(PlatformAdapter):
         using System;
         using System.Collections.Generic;
         using System.Runtime.InteropServices;
+        using System.Text;
+
         public class Win32 {
             [DllImport("user32.dll")]
             public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
             [DllImport("user32.dll")]
             public static extern bool IsWindowVisible(IntPtr hWnd);
             [DllImport("user32.dll")]
-            public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);
+            public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
             [DllImport("user32.dll")]
             public static extern int GetWindowTextLength(IntPtr hWnd);
             [DllImport("user32.dll", SetLastError = true)]
             public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
             public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+            
+            public static List<Dictionary<string, object>> windows = new List<Dictionary<string, object>>();
+            
+            public static bool Callback(IntPtr hWnd, IntPtr lParam) {
+                if (IsWindowVisible(hWnd)) {
+                    int length = GetWindowTextLength(hWnd);
+                    if (length > 0) {
+                        StringBuilder sb = new StringBuilder(length + 1);
+                        GetWindowText(hWnd, sb, sb.Capacity);
+                        string title = sb.ToString();
+                        uint procId = 0;
+                        GetWindowThreadProcessId(hWnd, out procId);
+                        windows.Add(new Dictionary<string, object> {
+                            { "hWnd", hWnd.ToString() },
+                            { "title", title },
+                            { "pid", (int)procId }
+                        });
+                    }
+                }
+                return true;
+            }
+            
+            public static List<Dictionary<string, object>> GetWindows() {
+                windows.Clear();
+                EnumWindows(Callback, IntPtr.Zero);
+                return windows;
+            }
         }
 "@
-        $windows = @()
-        $callback = {
-            param($hWnd, $lParam)
-            if ([Win32]::IsWindowVisible($hWnd)) {
-                $length = [Win32]::GetWindowTextLength($hWnd)
-                if ($length -gt 0) {
-                    $sb = New-Object System.Text.StringBuilder($length + 1)
-                    [Win32]::GetWindowText($hWnd, $sb, $sb.Capacity) | Out-Null
-                    $title = $sb.ToString()
-                    $pid = 0
-                    [Win32]::GetWindowThreadProcessId($hWnd, [ref]$pid) | Out-Null
-                    $windows += @{$hWnd = $title; "pid" = $pid}
-                }
-            }
-            return $true
-        }
-        [Win32]::EnumWindows($callback, [IntPtr]::Zero)
-        $windows | ConvertTo-Json -Compress
+
+[Win32]::GetWindows() | ConvertTo-Json -Compress
         '''
         try:
             proc = await asyncio.create_subprocess_exec(

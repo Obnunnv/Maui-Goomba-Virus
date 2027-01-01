@@ -61,11 +61,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $env:MGV_TEST_MODE = '1'
-          $source = 'https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1'
-          Invoke-RestMethod $source | Invoke-Expression
+          $installerUrl = 'https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1'
+          Invoke-RestMethod $installerUrl | Invoke-Expression
           $mgv = Join-Path $env:LOCALAPPDATA 'MGV\bin\mgv.exe'
           & $mgv status
-          Invoke-RestMethod $source | Invoke-Expression
+          Invoke-RestMethod $installerUrl | Invoke-Expression
           & $mgv status
           & $mgv stop
           & $mgv uninstall

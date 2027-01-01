@@ -82,7 +82,8 @@ jobs:
           $startup = (Get-ItemProperty -Path $runPath -Name MGV -ErrorAction Stop).MGV
           if ($startup -ne $expectedStartup) { throw 'Reinstall changed the MGV logon command.' }
           & $mgv stop
-          if (Get-ItemPropertyValue -Path $runPath -Name MGV -ErrorAction SilentlyContinue) {
+          $runValues = Get-ItemProperty -Path $runPath -ErrorAction Stop
+          if ($runValues.PSObject.Properties.Name -contains 'MGV') {
             throw 'MGV stop did not remove its logon entry.'
           }
           & $mgv start --visual-only

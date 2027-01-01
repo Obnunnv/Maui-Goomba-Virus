@@ -60,7 +60,7 @@ where = ["."]
 include = ["src*"]
 
 [tool.setuptools.package-data]
-"src.mgv" = ["assets/*"]
+"src" = ["assets/*.webp"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -89,6 +89,7 @@ ignore = [
     "PLW0603",  # Global statement (intentional singletons)
     "PLW0108",  # Lambdas are coroutine factories passed to submit()
     "PLW2901",  # Loop/with-variable reassignment is intentional (e.g. image conversion)
+    "PLR0911",  # Return-count advisories (dispatch/escalate-then-report flows)
     "PLR0912",  # Branch-count advisories (dispatch-style functions)
     "PLR0913",  # Parameter-count advisories (config APIs)
     "PLR0915",  # Statement-count advisories

@@ -234,7 +234,12 @@ def stop_background() -> tuple[bool, str]:
                 _write_json(home / "stop.json", {"token": str(state["token"])})
                 while time.monotonic() < deadline:
                     if not is_running():
-                        return True, "MGV stopped."
+                        # The service releases its kernel lock just before its
+                        # interpreter exits. Let that final handle close before
+                        # callers remove the per-user directory on Windows.
+                        time.sleep(POLL_SECONDS)
+                        if not is_running():
+                            return True, "MGV stopped."
                     time.sleep(POLL_SECONDS)
                 break
         time.sleep(POLL_SECONDS)

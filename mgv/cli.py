@@ -10,6 +10,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -88,14 +89,31 @@ def _uninstall() -> int:
             print("MGV stopped, but Windows PowerShell could not schedule removal of its files.", file=sys.stderr)
             return 1
         target = str(home).replace("'", "''")
-        command = (
-            f"Start-Sleep -Seconds 2; for ($i=0; $i -lt 20; $i++) "
-            f"{{ try {{ Remove-Item -LiteralPath '{target}' -Recurse -Force -ErrorAction Stop; break }} "
-            "catch { Start-Sleep -Milliseconds 500 } }"
-        )
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+        script_path = Path(tempfile.gettempdir()) / f"mgv-uninstall-{os.getpid()}-{time.time_ns()}.ps1"
+        helper = str(script_path).replace("'", "''")
+        log_path = str(script_path.with_suffix(".log")).replace("'", "''")
+        script = f"""$target = '{target}'
+$helper = '{helper}'
+$log = '{log_path}'
+Start-Sleep -Seconds 2
+for ($i = 0; $i -lt 40; $i++) {{
+    try {{
+        Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction Stop
+        Start-Sleep -Milliseconds 100
+        Remove-Item -LiteralPath $helper -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $log -Force -ErrorAction SilentlyContinue
+        exit 0
+    }} catch {{
+        $_.Exception.Message | Add-Content -LiteralPath $log
+        Start-Sleep -Milliseconds 500
+    }}
+}}
+"MGV uninstall helper exhausted its retries." | Add-Content -LiteralPath $log
+"""
+        script_path.write_text(script, encoding="utf-8-sig")
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         subprocess.Popen(
-            [powershell, "-NoProfile", "-NonInteractive", "-Command", command],
+            [powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(script_path)],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

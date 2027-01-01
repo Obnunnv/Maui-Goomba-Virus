@@ -7,7 +7,7 @@ import sys
 from typing import Callable
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtGui import QCloseEvent, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -50,6 +50,14 @@ class ImageCycle:
 
     def resume(self) -> None:
         self.start()
+
+
+class ImagePopup(QDialog):
+    """Keep one popup instance reusable after the user closes its window."""
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        event.ignore()
+        self.hide()
 
 
 class PortableWindow(QWidget):
@@ -154,7 +162,7 @@ class PortableWindow(QWidget):
 
     def show_image(self) -> None:
         if self.popup is None:
-            popup = QDialog(self, Qt.WindowType.Window)
+            popup = ImagePopup(self, Qt.WindowType.Window)
             self.popup = popup
             popup.setWindowTitle("MGV")
             popup.setStyleSheet("QDialog { background: #17110f; }")

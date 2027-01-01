@@ -18,6 +18,7 @@ from mgv.portable import ImageCycle, PortableWindow
 
 
 app = QApplication(["MGV portable smoke"])
+app.setQuitOnLastWindowClosed(False)
 with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     os.environ["MGV_HOME"] = str(Path(scratch) / "state")
     window = PortableWindow()
@@ -33,6 +34,7 @@ with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     first_popup.close()
     assert not first_popup.isVisible()
     window.cycle_timer.setInterval(20)
+    QTimer.singleShot(10, window.cycle_timer.timeout.emit)
     QTimer.singleShot(70, app.quit)
     app.exec()
     assert window.popup is first_popup and first_popup.isVisible(), "dismissed image did not return on the next cycle"

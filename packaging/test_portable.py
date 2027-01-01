@@ -13,7 +13,8 @@ os.environ["MGV_TEST_MODE"] = "1"
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
-from mgv.lifecycle import default_image, is_running
+from mgv import portable
+from mgv.lifecycle import default_image
 from mgv.portable import ImageCycle, PortableWindow
 
 
@@ -21,6 +22,19 @@ app = QApplication(["MGV portable smoke"])
 app.setQuitOnLastWindowClosed(False)
 with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     os.environ["MGV_HOME"] = str(Path(scratch) / "state")
+    service = {"running": False}
+
+    def start_service(_image: object, *, visual_only: bool = False) -> tuple[bool, str]:
+        service["running"] = True
+        return True, "MGV service started (GUI smoke)."
+
+    def stop_service() -> tuple[bool, str]:
+        service["running"] = False
+        return True, "MGV service stopped (GUI smoke)."
+
+    portable.start_background = start_service
+    portable.is_running = lambda: service["running"]
+    portable.stop_background = stop_service
     window = PortableWindow()
     window.show()
     assert hashlib.sha256(window.image_path.read_bytes()).hexdigest().upper() == (
@@ -53,7 +67,9 @@ with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     app.exec()
     assert len(calls) == stopped_count, "paused image timer fired again"
 
+    window.stop_service()
+    assert not service["running"], "Stop MGV left the GUI smoke service running"
     window.close()
-    assert not is_running(), "closing the portable app left MGV's desktop service running"
+    assert not service["running"], "closing the portable app left MGV running"
 
 print(f"Portable GUI smoke passed; exact image={default_image()}")

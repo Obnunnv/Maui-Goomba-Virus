@@ -45,7 +45,6 @@ def main(archive_path: Path) -> None:
                             str(bundle),
                             "/deny",
                             f"{readonly_identity}:(OI)(CI)(W)",
-                            "/T",
                         ],
                         check=True,
                         capture_output=True,
@@ -80,7 +79,7 @@ def main(archive_path: Path) -> None:
                 subprocess.run(["subst", f"{mapped_drive}:", "/d"], check=True)
             if readonly_identity is not None:
                 subprocess.run(
-                    ["icacls", str(bundle), "/remove:d", readonly_identity, "/T", "/C"],
+                    ["icacls", str(bundle), "/remove:d", readonly_identity, "/C"],
                     check=True,
                     capture_output=True,
                     text=True,
@@ -98,3 +97,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("usage: python packaging/smoke_frozen.py PATH_TO_PORTABLE_ZIP")
     main(Path(sys.argv[1]).resolve())
+

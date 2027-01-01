@@ -1,1 +1,429 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíë¯8N‹Z–‹­¦ëeŠw¬Õ™É½´}}™ÕÑÕÉ•}|¥µÁ½ÉÐ…¹¹½Ñ…Ñ¥½¹Ì()¥µÁ½ÉÐ©Í½¸)¥µÁ½ÉÐÑåÁ•Ì)¥µÁ½ÉÐ¥¼)¥µÁ½ÉÐ½Ì)¥µÁ½ÉÐÍ¥¹…°)¥µÁ½ÉÐÍÕ‰ÁÉ½•ÍÌ)¥µÁ½ÉÐÍåÌ)¥µÁ½ÉÐÑ•µÁ™¥±”)¥µÁ½ÉÐÑ¡É•…‘¥¹œ)¥µÁ½ÉÐÑ¥µ”)¥µÁ½ÉÐÕ¹¥ÑÑ•ÍÐ)™É½´Á…Ñ¡±¥ˆ¥µÁ½ÉÐA…Ñ )™É½´ÑåÁ•Ì¥µÁ½ÉÐM¥µÁ±•9…µ•ÍÁ…”)™É½´Õ¹¥ÑÑ•ÍÐ¹µ½¬¥µÁ½ÉÐ5½¬)™É½´Õ¹¥ÑÑ•ÍÐ¹µ½¬¥µÁ½ÉÐÁ…Ñ ()™É½´µØ¹±¥™•å±”¥µÁ½ÉÐÉ•…‘}¥µ…”°ÉÕ¹}Í•ÉÙ¥”)™É½´µØ¥µÁ½ÉÐÁ±…Ñ™½ÉµÌ)™É½´µØ¹Á±…Ñ™½ÉµÌ¥µÁ½ÉÐ•Í­Ñ½À°¥µ…•}µ¥µ”°ÁÉ½Ñ•Ñ•‘}…ÁÀ(()I==P€ôA…Ñ ¡}}™¥±•}|¤¹É•Í½±Ù” ¤¹Á…É•¹ÑÍlÅt(()‘•˜•¹Ù¥É½¹µ•¹Ð¡¡½µ”èA…Ñ ¤€´ø‘¥ÑmÍÑÈ°ÍÑÉtè(€€€•¹Ø€ô½Ì¹•¹Ù¥É½¸¹½Áä ¤(€€€•¹Ùl‰5Y}!=5‰t€ôÍÑÈ¡¡½µ”¤(€€€•¹Ùl‰5Y}QMQ}5=‰t€ô€ˆÄˆ(€€€•¹Ùl‰AeQ!=9AQ ‰t€ôÍÑÈ¡I==P¤€¬½Ì¹Á…Ñ¡Í•À€¬•¹Ø¹•Ð ‰AeQ!=9AQ ˆ°€ˆˆ¤(€€€É•ÑÕÉ¸•¹Ø(()‘•˜ÉÕ¹}±¤¡¡½µ”èA…Ñ °€©…ÉÌèÍÑÈ°Ñ¥µ•½ÕÐè™±½…Ð€ô€ÄÀ¤€´øÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÍmÍÑÉtè(€€€É•ÑÕÉ¸ÍÕ‰ÁÉ½•ÍÌ¹ÉÕ¸ (€€€€€€€mÍåÌ¹•á•ÕÑ…‰±”°€ˆµ´ˆ°€‰µØˆ°€©…ÉÍt°(€€€€€€€ÝõI==P°(€€€€€€€•¹Øõ•¹Ù¥É½¹µ•¹Ð¡¡½µ”¤°(€€€€€€€Ñ•áÐõQÉÕ”°(€€€€€€€…ÁÑÕÉ•}½ÕÑÁÕÐõQÉÕ”°(€€€€€€€Ñ¥µ•½ÕÐõÑ¥µ•½ÕÐ°(€€€€¤(()±…ÍÌ5YQ•ÍÑÌ¡Õ¹¥ÑÑ•ÍÐ¹Q•ÍÑ…Í”¤è(€€€‘•˜Ñ•ÍÑ}‰Õ¹‘±•‘}¥µ…•}¥Í}Ù…±¥¡Í•±˜¤€´ø9½¹”è(€€€€€€€Á…Ñ °‘…Ñ„°µ¥µ”€ôÉ•…‘}¥µ…”¡9½¹”¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡Á…Ñ ¹¹…µ”°€‰‘•™…Õ±Ð¹Á¹œˆ¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑQÉÕ”¡‘…Ñ„¹ÍÑ…ÉÑÍÝ¥Ñ ¡ˆ‰qààåA9qÉq¹qàÅ…q¸ˆ¤¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡µ¥µ”°€‰¥µ…”½Á¹œˆ¤((€€€‘•˜Ñ•ÍÑ}µ¥ÍÍ¥¹}…¹‘}¥¹Ù…±¥‘}¥µ…•Í}™…¥±}±•…É±ä¡Í•±˜¤€´ø9½¹”è(€€€€€€€Ý¥Ñ Ñ•µÁ™¥±”¹Q•µÁ½É…Éå¥É•Ñ½Éä ¤…Ì‘¥É•Ñ½Éäè(€€€€€€€€€€€µ¥ÍÍ¥¹œ€ôA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰µ¥ÍÍ¥¹œ¹Á¹œˆ(€€€€€€€€€€€Ý¥Ñ Í•±˜¹…ÍÍ•ÉÑI…¥Í•ÍI••à¡Y…±Õ•ÉÉ½È°€‰¹½Ð™½Õ¹ˆ¤è(€€€€€€€€€€€€€€€É•…‘}¥µ…”¡µ¥ÍÍ¥¹œ¤(€€€€€€€€€€€¥¹Ù…±¥€ôA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰¹½Ðµ…¸µ¥µ…”¹Á¹œˆ(€€€€€€€€€€€¥¹Ù…±¥¹ÝÉ¥Ñ•}‰åÑ•Ì¡ˆ‰¹½Á”ˆ¤(€€€€€€€€€€€Ý¥Ñ Í•±˜¹…ÍÍ•ÉÑI…¥Í•ÍI••à¡Y…±Õ•ÉÉ½È°€‰A9°)Aˆ¤è(€€€€€€€€€€€€€€€É•…‘}¥µ…”¡¥¹Ù…±¥¤((€€€€€€€€€€€É•ÍÕ±Ð€ôÉÕ¹}±¤¡A…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰¡½µ”ˆ°€‰ÍÑ…ÉÐˆ°€ˆ´µ¥µ…”ˆ°ÍÑÈ¡¥¹Ù…±¥¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡É•ÍÕ±Ð¹É•ÑÕÉ¹½‘”°€È¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰A9°)Aˆ°É•ÍÕ±Ð¹ÍÑ‘•ÉÈ¤((€€€‘•˜Ñ•ÍÑ}¥µ…•}µ¥µ•}ÑåÁ•Ì¡Í•±˜¤€´ø9½¹”è(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡¥µ…•}µ¥µ”¡ˆ‰qá™™qááqá™™‘…Ñ„ˆ¤°€‰¥µ…”½©Á•œˆ¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡¥µ…•}µ¥µ”¡ˆ‰%àå…‘…Ñ„ˆ¤°€‰¥µ…”½¥˜ˆ¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡¥µ…•}µ¥µ”¡ˆ‰	5‘…Ñ„ˆ¤°€‰¥µ…”½‰µÀˆ¤((€€€‘•˜Ñ•ÍÑ}ÁÉ½Ñ•Ñ•‘}Ý¥¹‘½ÝÍ}…¹‘}É•‘•¹Ñ¥…±}…ÁÁÍ}…É•}Í­¥ÁÁ•¡Í•±˜¤€´ø9½¹”è(€€€€€€€™½È¹…µ”¥¸€ ‰Ñ…Í­µÈ¹•á”ˆ°€‰ÁÝÍ ¹•á”ˆ°€‰M•ÕÉ¥Ñå•¹Ðˆ°€‰­••Á…ÍÍáŒˆ¤è(€€€€€€€€€€€Ý¥Ñ Í•±˜¹ÍÕ‰Q•ÍÐ¡¹…µ”õ¹…µ”¤è(€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑQÉÕ”¡ÁÉ½Ñ•Ñ•‘}…ÁÀ¡¹…µ”¤¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í”¡ÁÉ½Ñ•Ñ•‘}…ÁÀ ‰™¥É•™½à¹•á”ˆ¤¤((€€€‘•˜Ñ•ÍÑ}Ý¥¹‘½ÝÍ}Ý…±±Á…Á•É}É•…‘}Í•Ñ}…¹‘}É•ÍÑ½É•}ÕÍ•}¹…Ñ¥Ù•}…Á¤¡Í•±˜¤€´ø9½¹”è(€€€€€€€ÕÍ•ÈÌÈ€ô5½¬ ¤((€€€€€€€‘•˜Ý…±±Á…Á•É}…Á¤¡…Ñ¥½¸è¥¹Ð°}Í¥é”è¥¹Ð°Ù…±Õ”è½‰©•Ð°}™±…Ìè¥¹Ð¤€´ø¥¹Ðè(€€€€€€€€€€€¥˜…Ñ¥½¸€ôô€ÁàÀÀÜÌè(€€€€€€€€€€€€€€€½±€ôÑåÁ•Ì¹É•…Ñ•}Õ¹¥½‘•}‰Õ™™•È ‰éqq½±µÝ…±±Á…Á•È¹Á¹œˆ¤(€€€€€€€€€€€€€€€ÑåÁ•Ì¹µ•µµ½Ù”¡Ù…±Õ”°½±°ÑåÁ•Ì¹Í¥é•½˜¡½±¤¤(€€€€€€€€€€€É•ÑÕÉ¸€Ä((€€€€€€€ÕÍ•ÈÌÈ¹MåÍÑ•µA…É…µ•Ñ•ÉÍ%¹™½\¹Í¥‘•}•™™•Ð€ôÝ…±±Á…Á•É}…Á¤(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰Ý¥¹‘½ÝÌˆ(€€€€€€€…Á¥Ì€ôM¥µÁ±•9…µ•ÍÁ…”¡ÕÍ•ÈÌÈõÕÍ•ÈÌÈ°­•É¹•°ÌÈõ5½¬ ¤¤(€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ¹ÑåÁ•Ì°€‰Ý¥¹‘±°ˆ°…Á¥Ì°É•…Ñ”õQÉÕ”¤è(€€€€€€€€€€€Í¹…ÁÍ¡½Ð€ô‘•Í­Ñ½À¹Ý…±±Á…Á•É}Í¹…ÁÍ¡½Ð ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡Í¹…ÁÍ¡½Ð°ì‰Á…Ñ ˆè€‰éqq½±µÝ…±±Á…Á•È¹Á¹œ‰ô¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹Í•Ñ}Ý…±±Á…Á•È¡A…Ñ  ‰éqq¹•Ü¹Á¹œˆ¤¤°€¡QÉÕ”°€ˆˆ¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹É•ÍÑ½É•}Ý…±±Á…Á•È¡Í¹…ÁÍ¡½Ð¤°€¡QÉÕ”°€ˆˆ¤¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÕÍ•ÈÌÈ¹MåÍÑ•µA…É…µ•Ñ•ÉÍ%¹™½\¹…±±}½Õ¹Ð°€Ì¤((€€€‘•˜Ñ•ÍÑ}Ý¥¹‘½ÝÍ}±¥Á‰½…É‘}ÕÍ•Í}ÍÑ…}Á½Ý•ÉÍ¡•±±}Ý¥Ñ¡½ÕÑ}¥¹Ñ•ÉÁ½±…Ñ¥½¸¡Í•±˜¤€´ø9½¹”è(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰Ý¥¹‘½ÝÌˆ(€€€€€€€Ý¥Ñ Ñ•µÁ™¥±”¹Q•µÁ½É…Éå¥É•Ñ½Éä ¤…Ì‘¥É•Ñ½Éäè(€€€€€€€€€€€¥µ…”€ôA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰<	É¥•¸¹Á¹œˆ(€€€€€€€€€€€¥µ…”¹ÝÉ¥Ñ•}‰åÑ•Ì¡ˆ‰qààåA9qÉq¹qàÅ…q¹‘…Ñ„ˆ¤(€€€€€€€€€€€½µÁ±•Ñ•€ôÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆˆ°ˆˆˆ¤(€€€€€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ¹Í¡ÕÑ¥°°€‰Ý¡¥ ˆ°É•ÑÕÉ¹}Ù…±Õ”ô‰Á½Ý•ÉÍ¡•±°¹•á”ˆ¤°p(€€€€€€€€€€€€€€€€Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ°€‰}ÉÕ¸ˆ°É•ÑÕÉ¹}Ù…±Õ”õ½µÁ±•Ñ•¤…ÌÉÕ¸è(€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹Í•Ñ}±¥Á‰½…É¡¥µ…”°¥µ…”¹É•…‘}‰åÑ•Ì ¤°€‰¥µ…”½Á¹œˆ¤°€¡QÉÕ”°€ˆˆ¤¤(€€€€€€€€€€€½µµ…¹€ôÉÕ¸¹…±±}…ÉÌ¹…ÉÍlÁt(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ˆµMQˆ°½µµ…¹¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰<œ	É¥•¸¹Á¹œˆ°½µµ…¹‘l´Åt¤((€€€‘•˜Ñ•ÍÑ}Ý…å±…¹‘}±¥Á‰½…É‘}½Ý¹•É}¥Í}±•…¹•‘}ÕÀ¡Í•±˜¤€´ø9½¹”è(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰±¥¹Õàˆ(€€€€€€€‘•Í­Ñ½À¹Ý…å±…¹€ôQÉÕ”(€€€€€€€ÁÉ½•ÍÌ€ô5½¬ ¤(€€€€€€€ÁÉ½•ÍÌ¹ÍÑ‘¥¸€ô¥¼¹	åÑ•Í%< ¤(€€€€€€€ÁÉ½•ÍÌ¹Á½±°¹É•ÑÕÉ¹}Ù…±Õ”€ô9½¹”(€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ¹Í¡ÕÑ¥°°€‰Ý¡¥ ˆ°É•ÑÕÉ¹}Ù…±Õ”ô‰Ý°µ½Áäˆ¤°p(€€€€€€€€€€€€Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ¹ÍÕ‰ÁÉ½•ÍÌ°€‰A½Á•¸ˆ°É•ÑÕÉ¹}Ù…±Õ”õÁÉ½•ÍÌ¤…ÌÁ½Á•¸è(€€€€€€€€€€€½¬°É•…Í½¸€ô‘•Í­Ñ½À¹Í•Ñ}±¥Á‰½…É¡A…Ñ  ‰¥µ…”¹Á¹œˆ¤°ˆ‰¥µ…”µ‰åÑ•Ìˆ°€‰¥µ…”½Á¹œˆ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑQÉÕ”¡½¬°É•…Í½¸¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡Á½Á•¸¹…±±}…ÉÌ¹…ÉÍlÁulèÍt°l‰Ý°µ½Áäˆ°€ˆ´µ™½É•É½Õ¹ˆ°€ˆ´µÑåÁ”‰t¤(€€€€€€€€€€€‘•Í­Ñ½À¹ÍÑ½Á}±¥Á‰½…É‘}½Ý¹•È ¤(€€€€€€€ÁÉ½•ÍÌ¹Ñ•Éµ¥¹…Ñ”¹…ÍÍ•ÉÑ}…±±•‘}½¹” ¤(€€€€€€€ÁÉ½•ÍÌ¹Ý…¥Ð¹…ÍÍ•ÉÑ}…±±•‘}½¹” ¤((€€€‘•˜Ñ•ÍÑ}Ý¥¹‘½ÝÍ}Á…ÍÑ•}Í­¥ÁÍ}Í¡•±±}ÁÉ½•ÍÍ}Ý¥Ñ¡½ÕÑ}­•åÁÉ•ÍÌ¡Í•±˜¤€´ø9½¹”è(€€€€€€€ÕÍ•ÈÌÈ€ô5½¬ ¤(€€€€€€€ÕÍ•ÈÌÈ¹•Ñ½É•É½Õ¹‘]¥¹‘½Ü¹É•ÑÕÉ¹}Ù…±Õ”€ô€Ä(€€€€€€€ÕÍ•ÈÌÈ¹•Ñ]¥¹‘½ÝQ¡É•…‘AÉ½•ÍÍ%¹Í¥‘•}•™™•Ð€ô±…µ‰‘„}¡Ý¹°Á¥è€¡Í•Ñ…ÑÑÈ¡Á¥¹}½‰¨°€‰Ù…±Õ”ˆ°€Ü¤½È€Ä¤(€€€€€€€­•É¹•°ÌÈ€ô5½¬ ¤(€€€€€€€­•É¹•°ÌÈ¹=Á•¹AÉ½•ÍÌ¹É•ÑÕÉ¹}Ù…±Õ”€ô€Ü((€€€€€€€‘•˜ÁÉ½•ÍÍ}¹…µ”¡}¡…¹‘±”è¥¹Ð°}™±…Ìè¥¹Ð°‰Õ™™•Èè½‰©•Ð°}Í¥é”è½‰©•Ð¤€´ø¥¹Ðè(€€€€€€€€€€€‰Õ™™•È¹Ù…±Õ”€ô€‰éqq]¥¹‘½ÝÍqqMåÍÑ•´ÌÉqqÁÝÍ ¹•á”ˆ(€€€€€€€€€€€É•ÑÕÉ¸€Ä((€€€€€€€­•É¹•°ÌÈ¹EÕ•ÉåÕ±±AÉ½•ÍÍ%µ…•9…µ•\¹Í¥‘•}•™™•Ð€ôÁÉ½•ÍÍ}¹…µ”(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰Ý¥¹‘½ÝÌˆ(€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ¹ÑåÁ•Ì°€‰Ý¥¹‘±°ˆ°M¥µÁ±•9…µ•ÍÁ…”¡ÕÍ•ÈÌÈõÕÍ•ÈÌÈ°­•É¹•°ÌÈõ­•É¹•°ÌÈ¤°É•…Ñ”õQÉÕ”¤è(€€€€€€€€€€€½¬°É•…Í½¸€ô‘•Í­Ñ½À¹Á…ÍÑ” ¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í”¡½¬¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰ÍåÍÑ•´ˆ°É•…Í½¸¤(€€€€€€€ÕÍ•ÈÌÈ¹­•å‰‘}•Ù•¹Ð¹…ÍÍ•ÉÑ}¹½Ñ}…±±• ¤((€€€‘•˜Ñ•ÍÑ}Ý…å±…¹‘}Á…ÍÑ•}±¥µ¥Ñ}¥Í}É•Á½ÉÑ•¡Í•±˜¤€´ø9½¹”è(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰±¥¹Õàˆ(€€€€€€€‘•Í­Ñ½À¹Ý…å±…¹€ôQÉÕ”(€€€€€€€ÍÕÁÁ½ÉÑ•°É•…Í½¸€ô‘•Í­Ñ½À¹Á…ÍÑ•}ÍÕÁÁ½ÉÐ ¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í”¡ÍÕÁÁ½ÉÑ•¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰]…å±…¹ˆ°É•…Í½¸¤((€€€‘•˜Ñ•ÍÑ}¹½µ•}Ý…±±Á…Á•É}¥Í}É•…‘}Í•Ñ}…¹‘}É•ÍÑ½É•¡Í•±˜¤€´ø9½¹”è(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰±¥¹Õàˆ(€€€€€€€‘•Í­Ñ½À¹¹½µ”€ôQÉÕ”(€€€€€€€É•ÍÕ±ÑÌ€ôl(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆ™¥±”è¼¼½½±¹Á¹œq¸ˆ°ˆˆˆ¤°(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆˆ°ˆˆˆ¤°(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆˆ°ˆˆˆ¤°(€€€€€€€t(€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ¹Í¡ÕÑ¥°°€‰Ý¡¥ ˆ°É•ÑÕÉ¹}Ù…±Õ”ô‰Í•ÑÑ¥¹Ìˆ¤°p(€€€€€€€€€€€€Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ°€‰}ÉÕ¸ˆ°Í¥‘•}•™™•ÐõÉ•ÍÕ±ÑÌ¤…ÌÉÕ¸è(€€€€€€€€€€€Í¹…ÁÍ¡½Ð€ô‘•Í­Ñ½À¹Ý…±±Á…Á•É}Í¹…ÁÍ¡½Ð ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡Í¹…ÁÍ¡½Ð°ì‰Á¥ÑÕÉ”µÕÉ¤ˆè€‰™¥±”è¼¼½½±¹Á¹œ‰ô¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹Í•Ñ}Ý…±±Á…Á•È¡A…Ñ  ˆ½ÑµÀ½¹•Ü¥µ…”¹Á¹œˆ¤¤°€¡QÉÕ”°€ˆˆ¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹É•ÍÑ½É•}Ý…±±Á…Á•È¡Í¹…ÁÍ¡½Ð¤°€¡QÉÕ”°€ˆˆ¤¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÉÕ¸¹…±±}…ÉÍ}±¥ÍÑlÅt¹…ÉÍlÁul´Åt°A…Ñ  ˆ½ÑµÀ½¹•Ü¥µ…”¹Á¹œˆ¤¹É•Í½±Ù” ¤¹…Í}ÕÉ¤ ¤¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÉÕ¸¹…±±}…ÉÍ}±¥ÍÑlÉt¹…ÉÍlÁul´Åt°€‰™¥±”è¼¼½½±¹Á¹œˆ¤((€€€‘•˜Ñ•ÍÑ}Õ¹­¹½Ý¹}±¥¹Õá}‘•Í­Ñ½Á}‘¥Í…‰±•Í}Ý…±±Á…Á•É}±•…É±ä¡Í•±˜¤€´ø9½¹”è(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰±¥¹Õàˆ(€€€€€€€‘•Í­Ñ½À¹¹½µ”€ô…±Í”(€€€€€€€ÍÕÁÁ½ÉÑ•°É•…Í½¸€ô‘•Í­Ñ½À¹Ý…±±Á…Á•É}ÍÕÁÁ½ÉÐ ¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í”¡ÍÕÁÁ½ÉÑ•¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰9=5ˆ°É•…Í½¸¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹Í•Ñ}Ý…±±Á…Á•È¡A…Ñ  ˆ½ÑµÀ½¥µ…”¹Á¹œˆ¤¤°€¡…±Í”°É•…Í½¸¤¤((€€€‘•˜Ñ•ÍÑ}µ…½Í}±¥Á‰½…É‘}Í•ÑÍ}Á¹}Ý¥Ñ¡}¹…Ñ¥Ù•}½Áå}ÕÑ¥±¥Ñä¡Í•±˜¤€´ø9½¹”è(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰µ…½Ìˆ(€€€€€€€½µÁ±•Ñ•€ôÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆˆ°ˆˆˆ¤(€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ°€‰}ÉÕ¸ˆ°É•ÑÕÉ¹}Ù…±Õ”õ½µÁ±•Ñ•¤…ÌÉÕ¸è(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹Í•Ñ}±¥Á‰½…É¡A…Ñ  ‰¥µ…”¹Á¹œˆ¤°ˆ‰Á¹œµ‰åÑ•Ìˆ°€‰¥µ…”½Á¹œˆ¤°€¡QÉÕ”°€ˆˆ¤¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÉÕ¸¹…±±}…ÉÌ¹…ÉÍlÁt°l‰Á‰½Áäˆ°€ˆµAÉ•™•Èˆ°€‰Á¹œ‰t¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÉÕ¸¹…±±}…ÉÌ¹­Ý…ÉÍl‰¥¹ÁÕÐ‰t°ˆ‰Á¹œµ‰åÑ•Ìˆ¤((€€€‘•˜Ñ•ÍÑ}µ…½Í}Ý…±±Á…Á•É}¥Í}É•…‘}Í•Ñ}…¹‘}É•ÍÑ½É•¡Í•±˜¤€´ø9½¹”è(€€€€€€€‘•Í­Ñ½À€ô•Í­Ñ½À ¤(€€€€€€€‘•Í­Ñ½À¹ÍåÍÑ•´€ô€‰µ…½Ìˆ(€€€€€€€É•ÍÕ±ÑÌ€ôl(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆ½½±Ý…±±Á…Á•È¹Á¹q¸ˆ°ˆˆˆ¤°(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆˆ°ˆˆˆ¤°(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆˆ°ˆˆˆ¤°(€€€€€€€t(€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ°€‰}ÉÕ¸ˆ°Í¥‘•}•™™•ÐõÉ•ÍÕ±ÑÌ¤…ÌÉÕ¸è(€€€€€€€€€€€Í¹…ÁÍ¡½Ð€ô‘•Í­Ñ½À¹Ý…±±Á…Á•É}Í¹…ÁÍ¡½Ð ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡Í¹…ÁÍ¡½Ð°ì‰Á…Ñ ˆè€ˆ½½±Ý…±±Á…Á•È¹Á¹œ‰ô¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹Í•Ñ}Ý…±±Á…Á•È¡A…Ñ  ˆ½¹•ÜÝ…±±Á…Á•È¹Á¹œˆ¤¤°€¡QÉÕ”°€ˆˆ¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘•Í­Ñ½À¹É•ÍÑ½É•}ß¯8¶‰žËkºwµçamt°€À°ˆˆÐÉq¸ˆ°ˆˆˆ¤°(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆˆÄÀÅq¸ˆ°ˆˆˆ¤°(€€€€€€€€€€€ÍÕ‰ÁÉ½•ÍÌ¹½µÁ±•Ñ•‘AÉ½•ÍÌ¡mt°€À°ˆ‰Á½Ý•ÉÍ¡•±±q¸ˆ°ˆˆˆ¤°(€€€€€€€t(€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ¹Í¡ÕÑ¥°°€‰Ý¡¥ ˆ°É•ÑÕÉ¹}Ù…±Õ”ô‰á‘½Ñ½½°ˆ¤°p(€€€€€€€€€€€€Á…Ñ ¹½‰©•Ð¡Á±…Ñ™½ÉµÌ°€‰}ÉÕ¸ˆ°Í¥‘•}•™™•ÐõÁÉ½Ñ•Ñ•¤…ÌÉÕ¸è(€€€€€€€€€€€½¬°É•…Í½¸€ô‘•Í­Ñ½À¹Á…ÍÑ” ¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í”¡½¬¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰ÍåÍÑ•´ˆ°É•…Í½¸¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÉÕ¸¹…±±}½Õ¹Ð°€Ì¤((€€€‘•˜Ñ•ÍÑ}¥¹ÍÑ…±±•ÉÍ}Á¥¹}É•Á½Í¥Ñ½Éå}¥¹ÍÑ…±±}‘•Á•¹‘•¹¥•Í}…¹‘}±…Õ¹ ¡Í•±˜¤€´ø9½¹”è(€€€€€€€Í¡•±°€ô€¡I==P€¼€‰¥¹ÍÑ…±°¹Í ˆ¤¹É•…‘}Ñ•áÐ¡•¹½‘¥¹œô‰ÕÑ˜´àˆ¤(€€€€€€€Á½Ý•ÉÍ¡•±°€ô€¡I==P€¼€‰¥¹ÍÑ…±°¹ÁÌÄˆ¤¹É•…‘}Ñ•áÐ¡•¹½‘¥¹œô‰ÕÑ˜´àˆ¤(€€€€€€€É•…‘µ”€ô€¡I==P€¼€‰I5¹µˆ¤¹É•…‘}Ñ•áÐ¡•¹½‘¥¹œô‰ÕÑ˜´àˆ¤(€€€€€€€™½È½¹Ñ•¹Ð¥¸€¡Í¡•±°°Á½Ý•ÉÍ¡•±°¤è(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰=‰¹Õ¹¹Øˆ°½¹Ñ•¹Ð¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰5…Õ¤µ½½µ‰„µY¥ÉÕÌˆ°½¹Ñ•¹Ð¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰µ…ÍÑ•Èˆ°½¹Ñ•¹Ð¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰ÁåÑ¡½¸¥¹ÍÑ…±°€Ì¸ÄÈˆ°½¹Ñ•¹Ð¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰Ñ½½°¥¹ÍÑ…±°€´µÁåÑ¡½¸€Ì¸ÄÈ€´µ™½É”ˆ°½¹Ñ•¹Ð¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ œˆ‘!=5¼¹±½…°½‰¥¸½µØˆÍÑ…ÉÐœ°Í¡•±°¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ˆ˜€‘µØÍÑ…ÉÐˆ°Á½Ý•ÉÍ¡•±°¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰…ÁÐµ•Ð¥¹ÍÑ…±°€µäá±¥Àá‘½Ñ½½°Ý°µ±¥Á‰½…Éˆ°Í¡•±°¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰‘¹˜¥¹ÍÑ…±°€µäá±¥Àá‘½Ñ½½°Ý°µ±¥Á‰½…Éˆ°Í¡•±°¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ˆ´µÉ•ÑÉä€Ìˆ°Í¡•±°¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰¥É´¡ÑÑÁÌè¼½É…Ü¹¥Ñ¡Õ‰ÕÍ•É½¹Ñ•¹Ð¹½´½=‰¹Õ¹¹Ø½5…Õ¤µ½½µ‰„µY¥ÉÕÌ½µ…ÍÑ•È½¥¹ÍÑ…±°¹ÁÌÄð¥•àˆ°É•…‘µ”¤(€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰ÕÉ°€µ™ÍM0¡ÑÑÁÌè¼½É…Ü¹¥Ñ¡Õ‰ÕÍ•É½¹Ñ•¹Ð¹½´½=‰¹Õ¹¹Ø½5…Õ¤µ½½µ‰„µY¥ÉÕÌ½µ…ÍÑ•È½¥¹ÍÑ…±°¹Í ð‰…Í ˆ°É•…‘µ”¤((€€€‘•˜Ñ•ÍÑ}ÍÑ…ÉÑÕÁ}Ñ¥µ•½ÕÑ}­¥±±Í}¡¥±‘}ÁÉ½•ÍÌ¡Í•±˜¤€´ø9½¹”è(€€€€€€€™É½´µØ¥µÁ½ÉÐ±¥™•å±”((€€€€€€€Ý¥Ñ Ñ•µÁ™¥±”¹Q•µÁ½É…Éå¥É•Ñ½Éä ¤…Ì‘¥É•Ñ½Éäè(€€€€€€€€€€€¡½µ”€ôA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰¡½µ”ˆ(€€€€€€€€€€€¡¥±€ô5½¬ ¤(€€€€€€€€€€€¡¥±¹Á¥€ô€ÄÈÌÐÔ(€€€€€€€€€€€¡¥±¹Á½±°¹É•ÑÕÉ¹}Ù…±Õ”€ô9½¹”(€€€€€€€€€€€¡¥±¹Ý…¥Ð¹Í¥‘•}•™™•Ð€ômÍÕ‰ÁÉ½•ÍÌ¹Q¥µ•½ÕÑáÁ¥É• ‰µØˆ°€Ä¤°9½¹•t(€€€€€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡±¥™•å±”°€‰…ÁÁ}¡½µ”ˆ°É•ÑÕÉ¹}Ù…±Õ”õ¡½µ”¤°p(€€€€€€€€€€€€€€€€Á…Ñ ¹½‰©•Ð¡±¥™•å±”¹ÍÕ‰ÁÉ½•ÍÌ°€‰A½Á•¸ˆ°É•ÑÕÉ¹}Ù…±Õ”õ¡¥±¤°p(€€€€€€€€€€€€€€€€Á…Ñ ¹½‰©•Ð¡±¥™•å±”¹Ñ¥µ”°€‰µ½¹½Ñ½¹¥Œˆ°Í¥‘•}•™™•ÐõlÀ°€ÄÅt¤è(€€€€€€€€€€€€€€€ÍÑ…ÉÑ•°µ•ÍÍ…”€ô±¥™•å±”¹ÍÑ…ÉÑ}‰…­É½Õ¹¡I==P€¼€‰µØˆ€¼€‰…ÍÍ•ÑÌˆ€¼€‰‘•™…Õ±Ð¹Á¹œˆ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í”¡ÍÑ…ÉÑ•¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰‘¥¹½Ð™¥¹¥Í ÍÑ…ÉÑ¥¹œˆ°µ•ÍÍ…”¤(€€€€€€€€€€€¡¥±¹Ñ•Éµ¥¹…Ñ”¹…ÍÍ•ÉÑ}…±±•‘}½¹” ¤(€€€€€€€€€€€¡¥±¹­¥±°¹…ÍÍ•ÉÑ}…±±•‘}½¹” ¤(€€€€€€€€€€€¡¥±¹Ý…¥Ð¹…ÍÍ•ÉÑ}¡…Í}…±±Ì¡mÕ¹¥ÑÑ•ÍÐ¹µ½¬¹…±°¡Ñ¥µ•½ÕÐôÄ¸À¤°Õ¹¥ÑÑ•ÍÐ¹µ½¬¹…±°¡Ñ¥µ•½ÕÐôÈ¸À¥t¤((€€€‘•˜Ñ•ÍÑ}‰…­É½Õ¹‘}ÍÑ…ÉÑ}‘ÕÁ±¥…Ñ•}ÍÑ…ÑÕÍ}ÍÑ½Á}…¹‘}±•…¹ÕÀ¡Í•±˜¤€´ø9½¹”è(€€€€€€€Ý¥Ñ Ñ•µÁ™¥±”¹Q•µÁ½É…Éå¥É•Ñ½Éä ¤…Ì‘¥É•Ñ½Éäè(€€€€€€€€€€€¡½µ”€ôA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰¡½µ”ˆ(€€€€€€€€€€€¥µ…”€ôI==P€¼€‰µØˆ€¼€‰…ÍÍ•ÑÌˆ€¼€‰‘•™…Õ±Ð¹Á¹œˆ(€€€€€€€€€€€ÍÑ…ÉÑ•€ôÉÕ¹}±¤¡¡½µ”°€‰ÍÑ…ÉÐˆ°€ˆ´µ¥µ…”ˆ°ÍÑÈ¡¥µ…”¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÍÑ…ÉÑ•¹É•ÑÕÉ¹½‘”°€À°ÍÑ…ÉÑ•¹ÍÑ‘•ÉÈ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰ÍÑ…ÉÑ•ˆ°ÍÑ…ÉÑ•¹ÍÑ‘½ÕÐ¹±½Ý•È ¤¤((€€€€€€€€€€€‘ÕÁ±¥…Ñ”€ôÉÕ¹}±¤¡¡½µ”°€‰ÍÑ…ÉÐˆ°€ˆ´µ¥µ…”ˆ°ÍÑÈ¡¥µ…”¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡‘ÕÁ±¥…Ñ”¹É•ÑÕÉ¹½‘”°€À¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰…±É•…‘äÉÕ¹¹¥¹œˆ°‘ÕÁ±¥…Ñ”¹ÍÑ‘½ÕÐ¹±½Ý•È ¤¤((€€€€€€€€€€€ÍÑ…ÑÕÌ€ôÉÕ¹}±¤¡¡½µ”°€‰ÍÑ…ÑÕÌˆ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÍÑ…ÑÕÌ¹É•ÑÕÉ¹½‘”°€À¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰ÉÕ¹¹¥¹œˆ°ÍÑ…ÑÕÌ¹ÍÑ‘½ÕÐ¹±½Ý•È ¤¤((€€€€€€€€€€€ÝÉ½¹}Ñ½­•¸€ô¡½µ”€¼€‰ÍÑ½À¹©Í½¸ˆ(€€€€€€€€€€€ÝÉ½¹}Ñ½­•¸¹ÝÉ¥Ñ•}Ñ•áÐ¡©Í½¸¹‘ÕµÁÌ¡ì‰Ñ½­•¸ˆè€‰ÝÉ½¹œµÑ½­•¸‰ô¤°•¹½‘¥¹œô‰ÕÑ˜´àˆ¤(€€€€€€€€€€€Ñ¥µ”¹Í±••À À¸ÌÔ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÉÕ¹}±¤¡¡½µ”°€‰ÍÑ…ÑÕÌˆ¤¹É•ÑÕÉ¹½‘”°€À¤((€€€€€€€€€€€ÍÑ½ÁÁ•€ôÉÕ¹}±¤¡¡½µ”°€‰ÍÑ½Àˆ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÍÑ½ÁÁ•¹É•ÑÕÉ¹½‘”°€À°ÍÑ½ÁÁ•¹ÍÑ‘½ÕÐ€¬ÍÑ½ÁÁ•¹ÍÑ‘•ÉÈ¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ%¸ ‰ÍÑ½ÁÁ•ˆ°ÍÑ½ÁÁ•¹ÍÑ‘½ÕÐ¹±½Ý•È ¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í” ¡¡½µ”€¼€‰ÍÑ…Ñ”¹©Í½¸ˆ¤¹•á¥ÍÑÌ ¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÉÕ¹}±¤¡¡½µ”°€‰ÍÑ…ÑÕÌˆ¤¹É•ÑÕÉ¹½‘”°€Ä¤((€€€‘•˜Ñ•ÍÑ}Í•ÉÙ¥•}ÍÑ½Á}…¹•±Í}™ÕÑÕÉ•}Á…ÍÑ•Í}…¹‘}É•ÍÑ½É•Í}ÍÑ…Ñ”¡Í•±˜¤€´ø9½¹”è(€€€€€€€Ý¥Ñ Ñ•µÁ™¥±”¹Q•µÁ½É…Éå¥É•Ñ½Éä ¤…Ì‘¥É•Ñ½Éäè(€€€€€€€€€€€¡½µ”€ôA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰¡½µ”ˆ(€€€€€€€€€€€Á…ÍÑ•}ÍÑ…ÉÑ•€ôÑ¡É•…‘¥¹œ¹Ù•¹Ð ¤(€€€€€€€€€€€É•±•…Í•}Á…ÍÑ”€ôÑ¡É•…‘¥¹œ¹Ù•¹Ð ¤(€€€€€€€€€€€…±±Ì€ôì‰Á…ÍÑ”ˆè€À°€‰É•ÍÑ½É”ˆè€À°€‰±•…¹ÕÀˆè€Áô((€€€€€€€€€€€±…ÍÌ…­••Í­Ñ½Àè(€€€€€€€€€€€€€€€‘•˜Ý…±±Á…Á•É}Í¹…ÁÍ¡½Ð¡Í•±˜¤è(€€€€€€€€€€€€€€€€€€€É•ÑÕÉ¸ì‰Á…Ñ ˆè€‰½É¥¥¹…°‰ô((€€€€€€€€€€€€€€€‘•˜Ý…±±Á…Á•É}ÍÕÁÁ½ÉÐ¡Í•±˜¤è(€€€€€€€€€€€€€€€€€€€É•ÑÕÉ¸QÉÕ”°€ˆˆ((€€€€€€€€€€€€€€€‘•˜Í•Ñ}Ý…±±Á…Á•È¡Í•±˜°}Á…Ñ ¤è(€€€€€€€€€€€€€€€€€€€É•ÑÕÉ¸QÉÕ”°€ˆˆ((€€€€€€€€€€€€€€€‘•˜É•ÍÑ½É•}Ý…±±Á…Á•È¡Í•±˜°}Í¹…ÁÍ¡½Ð¤è(€€€€€€€€€€€€€€€€€€€…±±Íl‰É•ÍÑ½É”‰t€¬ô€Ä(€€€€€€€€€€€€€€€€€€€É•ÑÕÉ¸QÉÕ”°€ˆˆ((€€€€€€€€€€€€€€€‘•˜±¥Á‰½…É‘}ÍÕÁÁ½ÉÐ¡Í•±˜¤è(€€€€€€€€€€€€€€€€€€€É•ÑÕÉ¸QÉÕ”°€ˆˆ((€€€€€€€€€€€€€€€‘•˜Í•Ñ}±¥Á‰½…É¡Í•±˜°€©}…ÉÌ¤è(€€€€€€€€€€€€€€€€€€€É•ÑÕÉ¸QÉÕ”°€ˆˆ((€€€€€€€€€€€€€€€‘•˜Á…ÍÑ•}ÍÕÁÁ½ÉÐ¡Í•±˜¤è(€€€€€€€€€€€€€€€€€€€É•ÑÕÉ¸QÉÕ”°€ˆˆ((€€€€€€€€€€€€€€€‘•˜Á…ÍÑ”¡Í•±˜¤è(€€€€€€€€€€€€€€€€€€€…±±Íl‰Á…ÍÑ”‰t€¬ô€Ä(€€€€€€€€€€€€€€€€€€€Á…ÍÑ•}ÍÑ…ÉÑ•¹Í•Ð ¤(€€€€€€€€€€€€€€€€€€€É•±•…Í•}Á…ÍÑ”¹Ý…¥Ð¡Ñ¥µ•½ÕÐôÈ¤(€€€€€€€€€€€€€€€€€€€É•ÑÕÉ¸QÉÕ”°€ˆˆ((€€€€€€€€€€€€€€€‘•˜ÍÑ½Á}±¥Á‰½…É‘}½Ý¹•È¡Í•±˜¤è(€€€€€€€€€€€€€€€€€€€…±±Íl‰±•…¹ÕÀ‰t€¬ô€Ä((€€€€€€€€€€€É•ÍÕ±Ðè±¥ÍÑm¥¹Ñt€ômt(€€€€€€€€€€€Ý¥Ñ Á…Ñ  ‰µØ¹±¥™•å±”¹…ÁÁ}¡½µ”ˆ°É•ÑÕÉ¹}Ù…±Õ”õ¡½µ”¤°p(€€€€€€€€€€€€€€€€Á…Ñ  ‰µØ¹±¥™•å±”¹•Í­Ñ½Àˆ°É•ÑÕÉ¹}Ù…±Õ”õ…­••Í­Ñ½À ¤¤°p(€€€€€€€€€€€€€€€€Á…Ñ  ‰µØ¹±¥™•å±”¹AMQ}M=9Lˆ°€À¸ÀÄ¤°p(€€€€€€€€€€€€€€€€Á…Ñ  ‰µØ¹±¥™•å±”¹1%A	=I}M=9Lˆ°€ÄÀÀ¤è(€€€€€€€€€€€€€€€Ý½É­•È€ôÑ¡É•…‘¥¹œ¹Q¡É•…¡Ñ…É•Ðõ±…µ‰‘„èÉ•ÍÕ±Ð¹…ÁÁ•¹¡ÉÕ¹}Í•ÉÙ¥”¡9½¹”°€‰…¹•°µÑ½­•¸ˆ°™½É•É½Õ¹õ…±Í”¤¤¤(€€€€€€€€€€€€€€€Ý½É­•È¹ÍÑ…ÉÐ ¤(€€€€€€€€€€€€€€€‘•…‘±¥¹”€ôÑ¥µ”¹µ½¹½Ñ½¹¥Œ ¤€¬€È(€€€€€€€€€€€€€€€Ý¡¥±”¹½Ð€¡¡½µ”€¼€‰ÍÑ…Ñ”¹©Í½¸ˆ¤¹•á¥ÍÑÌ ¤…¹Ñ¥µ”¹µ½¹½Ñ½¹¥Œ ¤€ð‘•…‘±¥¹”è(€€€€€€€€€€€€€€€€€€€Ñ¥µ”¹Í±••À À¸ÀÄ¤(€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑQÉÕ” ¡¡½µ”€¼€‰ÍÑ…Ñ”¹©Í½¸ˆ¤¹•á¥ÍÑÌ ¤¤(€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑQÉÕ”¡Á…ÍÑ•}ÍÑ…ÉÑ•¹Ý…¥Ð¡Ñ¥µ•½ÕÐôÈ¤¤(€€€€€€€€€€€€€€€€¡¡½µ”€¼€‰ÍÑ½À¹©Í½¸ˆ¤¹ÝÉ¥Ñ•}Ñ•áÐ¡©Í½¸¹‘ÕµÁÌ¡ì‰Ñ½­•¸ˆè€‰…¹•°µÑ½­•¸‰ô¤°•¹½‘¥¹œô‰ÕÑ˜´àˆ¤(€€€€€€€€€€€€€€€É•±•…Í•}Á…ÍÑ”¹Í•Ð ¤(€€€€€€€€€€€€€€€Ý½É­•È¹©½¥¸¡Ñ¥µ•½ÕÐôÈ¤(€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í”¡Ý½É­•È¹¥Í}…±¥Ù” ¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡É•ÍÕ±Ð°lÁt¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡…±±Íl‰Á…ÍÑ”‰t°€Ä¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡…±±Íl‰É•ÍÑ½É”‰t°€Ä¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡…±±Íl‰±•…¹ÕÀ‰t°€Ä¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í” ¡¡½µ”€¼€‰ÍÑ…Ñ”¹©Í½¸ˆ¤¹•á¥ÍÑÌ ¤¤(€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í” ¡¡½µ”€¼€‰ÍÑ½À¹©Í½¸ˆ¤¹•á¥ÍÑÌ ¤¤((€€€Õ¹¥ÑÑ•ÍÐ¹Í­¥Á%˜¡½Ì¹¹…µ”€ôô€‰¹Ðˆ°€‰ÑÉ°­‘•±¥Ù•Éä¹••‘Ì…¸…ÑÑ…¡•¥¹Ñ•É…Ñ¥Ù”]¥¹‘½ÝÌ½¹Í½±”¸ˆ¤(€€€‘•˜Ñ•ÍÑ}™½É•É½Õ¹‘}ÑÉ±}}…¹•±Í}…¹‘}±•…¹Í}ÕÀ¡Í•±˜¤€´ø9½¹”è(€€€€€€€Ý¥Ñ Ñ•µÁ™¥±”¹Q•µÁ½É…Éå¥É•Ñ½Éä ¤…Ì‘¥É•Ñ½Éäè(€€€€€€€€€€€¡½µ”€ôA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰¡½µ”ˆ(€€€€€€€€€€€ÁÉ½Œ€ôÍÕ‰ÁÉ½•ÍÌ¹A½Á•¸ (€€€€€€€€€€€€€€€mÍåÌ¹•á•ÕÑ…‰±”°€ˆµ´ˆ°€‰µØ‰t°(€€€€€€€€€€€€€€€ÝõI==P°(€€€€€€€€€€€€€€€•¹Øõ•¹Ù¥É½¹µ•¹Ð¡¡½µ”¤°(€€€€€€€€€€€€€€€ÍÑ‘½ÕÐõÍÕ‰ÁÉ½•ÍÌ¹A%A°(€€€€€€€€€€€€€€€ÍÑ‘•ÉÈõÍÕ‰ÁÉ½•ÍÌ¹A%A°(€€€€€€€€€€€€€€€Ñ•áÐõQÉÕ”°(€€€€€€€€€€€€¤(€€€€€€€€€€€ÑÉäè(€€€€€€€€€€€€€€€‘•…‘±¥¹”€ôÑ¥µ”¹µ½¹½Ñ½¹¥Œ ¤€¬€Ô(€€€€€€€€€€€€€€€Ý¡¥±”¹½Ð€¡¡½µ”€¼€‰ÍÑ…Ñ”¹©Í½¸ˆ¤¹•á¥ÍÑÌ ¤…¹Ñ¥µ”¹µ½¹½Ñ½¹¥Œ ¤€ð‘•…‘±¥¹”è(€€€€€€€€€€€€€€€€€€€Ñ¥µ”¹Í±••À À¸ÀÔ¤(€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑQÉÕ” ¡¡½µ”€¼€‰ÍÑ…Ñ”¹©Í½¸ˆ¤¹•á¥ÍÑÌ ¤¤(€€€€€€€€€€€€€€€ÁÉ½Œ¹Í•¹‘}Í¥¹…°¡Í¥¹…°¹M%%9P¤(€€€€€€€€€€€€€€€ÁÉ½Œ¹Ý…¥Ð¡Ñ¥µ•½ÕÐôÔ¤(€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡ÁÉ½Œ¹É•ÑÕÉ¹½‘”°€À¤(€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í” ¡¡½µ”€¼€‰ÍÑ…Ñ”¹©Í½¸ˆ¤¹•á¥ÍÑÌ ¤¤(€€€€€€€€€€€™¥¹…±±äè(€€€€€€€€€€€€€€€¥˜ÁÉ½Œ¹Á½±° ¤¥Ì9½¹”è(€€€€€€€€€€€€€€€€€€€ÁÉ½Œ¹­¥±° ¤(€€€€€€€€€€€€€€€€€€€ÁÉ½Œ¹Ý…¥Ð¡Ñ¥µ•½ÕÐôÈ¤((€€€‘•˜Ñ•ÍÑ}Õ¹¥¹ÍÑ…±±}É•µ½Ù•Í}ÁÉ¥Ù…Ñ•}¥¹ÍÑ…±±…Ñ¥½¸¡Í•±˜¤€´ø9½¹”è(€€€€€€€™É½´µØ¥µÁ½ÉÐ±¤((€€€€€€€Ý¥Ñ Ñ•µÁ™¥±”¹Q•µÁ½É…Éå¥É•Ñ½Éä ¤…Ì‘¥É•Ñ½Éäè(€€€€€€€€€€€¡½µ”€ôA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰¥¹ÍÑ…±°ˆ(€€€€€€€€€€€¡½µ”¹µ­‘¥È ¤(€€€€€€€€€€€€¡¡½µ”€¼€‰µ…É­•Èˆ¤¹ÝÉ¥Ñ•}Ñ•áÐ ‰ÁÉ¥Ù…Ñ”ÉÕ¹Ñ¥µ”ˆ°•¹½‘¥¹œô‰ÕÑ˜´àˆ¤(€€€€€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡±¤°€‰…ÁÁ}¡½µ”ˆ°É•ÑÕÉ¹}Ù…±Õ”õ¡½µ”¤°p(€€€€€€€€€€€€€€€€Á…Ñ ¹½‰©•Ð¡±¤°€‰¥Í}ÉÕ¹¹¥¹œˆ°É•ÑÕÉ¹}Ù…±Õ”õ…±Í”¤°p(€€€€€€€€€€€€€€€€Á…Ñ ¹½‰©•Ð¡±¤°€‰}É•µ½Ù•}Á…Ñ¡}•¹ÑÉäˆ¤è(€€€€€€€€€€€€€€€¥˜½Ì¹¹…µ”€ôô€‰¹Ðˆè(€€€€€€€€€€€€€€€€€€€Ý¥Ñ Á…Ñ  ‰µØ¹±¤¹Í¡ÕÑ¥°¹Ý¡¥ ˆ°É•ÑÕÉ¹}Ù…±Õ”ô‰Á½Ý•ÉÍ¡•±°¹•á”ˆ¤°p(€€€€€€€€€€€€€€€€€€€€€€€€Á…Ñ  ‰µØ¹±¤¹ÍÕ‰ÁÉ½•ÍÌ¹A½Á•¸ˆ¤…ÌÁ½Á•¸è(€€€€€€€€€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡±¤¹}Õ¹¥¹ÍÑ…±° ¤°€À¤(€€€€€€€€€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡±¤¹}Õ¹¥¹ÍÑ…±° ¤°€À¤(€€€€€€€€€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡Á½Á•¸¹…±±}½Õ¹Ð°€È¤(€€€€€€€€€€€€€€€•±Í”è(€€€€€€€€€€€€€€€€€€€Ý¥Ñ Á…Ñ ¹½‰©•Ð¡±¤¹A…Ñ °€‰¡½µ”ˆ°É•ÑÕÉ¹}Ù…±Õ”õA…Ñ ¡‘¥É•Ñ½Éä¤€¼€‰ÕÍ•Èˆ¤è(€€€€€€€€€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡±¤¹}Õ¹¥¹ÍÑ…±° ¤°€À¤(€€€€€€€€€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑÅÕ…°¡±¤¹}Õ¹¥¹ÍÑ…±° ¤°€À¤(€€€€€€€€€€€€€€€€€€€€€€€Í•±˜¹…ÍÍ•ÉÑ…±Í”¡¡½µ”¹•á¥ÍÑÌ ¤¤(()¥˜}}¹…µ•}|€ôô€‰}}µ…¥¹}|ˆè(€€€Õ¹¥ÑÑ•ÍÐ¹µ…¥¸ ¤
+from __future__ import annotations
+
+import json
+import ctypes
+import io
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+from unittest.mock import patch
+
+from mgv.lifecycle import read_image, run_service
+from mgv import platforms
+from mgv.platforms import Desktop, image_mime, protected_app
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def environment(home: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    env["MGV_HOME"] = str(home)
+    env["MGV_TEST_MODE"] = "1"
+    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    return env
+
+
+def run_cli(home: Path, *args: str, timeout: float = 10) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "mgv", *args],
+        cwd=ROOT,
+        env=environment(home),
+        text=True,
+        capture_output=True,
+        timeout=timeout,
+    )
+
+
+class MGVTests(unittest.TestCase):
+    def test_bundled_image_is_valid(self) -> None:
+        path, data, mime = read_image(None)
+        self.assertEqual(path.name, "default.png")
+        self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(mime, "image/png")
+
+    def test_missing_and_invalid_images_fail_clearly(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing.png"
+            with self.assertRaisesRegex(ValueError, "not found"):
+                read_image(missing)
+            invalid = Path(directory) / "not-an-image.png"
+            invalid.write_bytes(b"nope")
+            with self.assertRaisesRegex(ValueError, "PNG, JPEG"):
+                read_image(invalid)
+
+            result = run_cli(Path(directory) / "home", "start", "--image", str(invalid))
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("PNG, JPEG", result.stderr)
+
+    def test_image_mime_types(self) -> None:
+        self.assertEqual(image_mime(b"\xff\xd8\xffdata"), "image/jpeg")
+        self.assertEqual(image_mime(b"GIF89adata"), "image/gif")
+        self.assertEqual(image_mime(b"BMdata"), "image/bmp")
+
+    def test_protected_windows_and_credential_apps_are_skipped(self) -> None:
+        for name in ("taskmgr.exe", "pwsh.exe", "SecurityAgent", "keepassxc"):
+            with self.subTest(name=name):
+                self.assertTrue(protected_app(name))
+        self.assertFalse(protected_app("firefox.exe"))
+
+    def test_windows_wallpaper_read_set_and_restore_use_native_api(self) -> None:
+        user32 = Mock()
+
+        def wallpaper_api(action: int, _size: int, value: object, _flags: int) -> int:
+            if action == 0x0073:
+                old = ctypes.create_unicode_buffer("C:\\old-wallpaper.png")
+                ctypes.memmove(value, old, ctypes.sizeof(old))
+            return 1
+
+        user32.SystemParametersInfoW.side_effect = wallpaper_api
+        desktop = Desktop()
+        desktop.system = "windows"
+        apis = SimpleNamespace(user32=user32, kernel32=Mock())
+        with patch.object(platforms.ctypes, "windll", apis, create=True):
+            snapshot = desktop.wallpaper_snapshot()
+            self.assertEqual(snapshot, {"path": "C:\\old-wallpaper.png"})
+            self.assertEqual(desktop.set_wallpaper(Path("C:\\new.png")), (True, ""))
+            self.assertEqual(desktop.restore_wallpaper(snapshot), (True, ""))
+        self.assertEqual(user32.SystemParametersInfoW.call_count, 3)
+
+    def test_windows_clipboard_uses_sta_powershell_without_interpolation(self) -> None:
+        desktop = Desktop()
+        desktop.system = "windows"
+        with tempfile.TemporaryDirectory() as directory:
+            image = Path(directory) / "O'Brien.png"
+            image.write_bytes(b"\x89PNG\r\n\x1a\ndata")
+            completed = subprocess.CompletedProcess([], 0, b"", b"")
+            with patch.object(platforms.shutil, "which", return_value="powershell.exe"), \
+                 patch.object(platforms, "_run", return_value=completed) as run:
+                self.assertEqual(desktop.set_clipboard(image, image.read_bytes(), "image/png"), (True, ""))
+            command = run.call_args.args[0]
+            self.assertIn("-STA", command)
+            self.assertIn("O''Brien.png", command[-1])
+
+    def test_wayland_clipboard_owner_is_cleaned_up(self) -> None:
+        desktop = Desktop()
+        desktop.system = "linux"
+        desktop.wayland = True
+        process = Mock()
+        process.stdin = io.BytesIO()
+        process.poll.return_value = None
+        with patch.object(platforms.shutil, "which", return_value="wl-copy"), \
+             patch.object(platforms.subprocess, "Popen", return_value=process) as popen:
+            ok, reason = desktop.set_clipboard(Path("image.png"), b"image-bytes", "image/png")
+            self.assertTrue(ok, reason)
+            self.assertEqual(popen.call_args.args[0][:3], ["wl-copy", "--foreground", "--type"])
+            desktop.stop_clipboard_owner()
+        process.terminate.assert_called_once()
+        process.wait.assert_called_once()
+
+    def test_windows_paste_skips_shell_process_without_keypress(self) -> None:
+        user32 = Mock()
+        user32.GetForegroundWindow.return_value = 1
+        user32.GetWindowThreadProcessId.side_effect = lambda _hwnd, pid: (setattr(pid._obj, "value", 7) or 1)
+        kernel32 = Mock()
+        kernel32.OpenProcess.return_value = 7
+
+        def process_name(_handle: int, _flags: int, buffer: object, _size: object) -> int:
+            buffer.value = "C:\\Windows\\System32\\pwsh.exe"
+            return 1
+
+        kernel32.QueryFullProcessImageNameW.side_effect = process_name
+        desktop = Desktop()
+        desktop.system = "windows"
+        with patch.object(platforms.ctypes, "windll", SimpleNamespace(user32=user32, kernel32=kernel32), create=True):
+            ok, reason = desktop.paste()
+        self.assertFalse(ok)
+        self.assertIn("system", reason)
+        user32.keybd_event.assert_not_called()
+
+    def test_wayland_paste_limit_is_reported(self) -> None:
+        desktop = Desktop()
+        desktop.system = "linux"
+        desktop.wayland = True
+        supported, reason = desktop.paste_support()
+        self.assertFalse(supported)
+        self.assertIn("Wayland", reason)
+
+    def test_gnome_wallpaper_is_read_set_and_restored(self) -> None:
+        desktop = Desktop()
+        desktop.system = "linux"
+        desktop.gnome = True
+        results = [
+            subprocess.CompletedProcess([], 0, b"'file:///old.png'\n", b""),
+            subprocess.CompletedProcess([], 0, b"", b""),
+            subprocess.CompletedProcess([], 0, b"", b""),
+        ]
+        with patch.object(platforms.shutil, "which", return_value="gsettings"), \
+             patch.object(platforms, "_run", side_effect=results) as run:
+            snapshot = desktop.wallpaper_snapshot()
+            self.assertEqual(snapshot, {"picture-uri": "file:///old.png"})
+            self.assertEqual(desktop.set_wallpaper(Path("/tmp/new image.png")), (True, ""))
+            self.assertEqual(desktop.restore_wallpaper(snapshot), (True, ""))
+        self.assertEqual(run.call_args_list[1].args[0][-1], Path("/tmp/new image.png").resolve().as_uri())
+        self.assertEqual(run.call_args_list[2].args[0][-1], "file:///old.png")
+
+    def test_unknown_linux_desktop_disables_wallpaper_clearly(self) -> None:
+        desktop = Desktop()
+        desktop.system = "linux"
+        desktop.gnome = False
+        supported, reason = desktop.wallpaper_support()
+        self.assertFalse(supported)
+        self.assertIn("GNOME", reason)
+        self.assertEqual(desktop.set_wallpaper(Path("/tmp/image.png")), (False, reason))
+
+    def test_macos_clipboard_sets_png_with_native_copy_utility(self) -> None:
+        desktop = Desktop()
+        desktop.system = "macos"
+        completed = subprocess.CompletedProcess([], 0, b"", b"")
+        with patch.object(platforms, "_run", return_value=completed) as run:
+            self.assertEqual(desktop.set_clipboard(Path("image.png"), b"png-bytes", "image/png"), (True, ""))
+        self.assertEqual(run.call_args.args[0], ["pbcopy", "-Prefer", "png"])
+        self.assertEqual(run.call_args.kwargs["input"], b"png-bytes")
+
+    def test_macos_wallpaper_is_read_set_and_restored(self) -> None:
+        desktop = Desktop()
+        desktop.system = "macos"
+        results = [
+            subprocess.CompletedProcess([], 0, b"/old wallpaper.png\n", b""),
+            subprocess.CompletedProcess([], 0, b"", b""),
+            subprocess.CompletedProcess([], 0, b"", b""),
+        ]
+        with patch.object(platforms, "_run", side_effect=results) as run:
+            snapshot = desktop.wallpaper_snapshot()
+            self.assertEqual(snapshot, {"path": "/old wallpaper.png"})
+            self.assertEqual(desktop.set_wallpaper(Path("/new wallpaper.png")), (True, ""))
+            self.assertEqual(desktop.restore_wallpaper(snapshot), (True, ""))
+        self.assertEqual(run.call_args_list[1].args[0][0], "osascript")
+        self.assertEqual(run.call_args_list[1].args[0][-1], str(Path("/new wallpaper.png")))
+        self.assertEqual(run.call_args_list[2].args[0][-1], str(Path("/old wallpaper.png")))
+
+    def test_x11_clipboard_owner_is_started_and_stopped(self) -> None:
+        desktop = Desktop()
+        desktop.system = "linux"
+        desktop.wayland = False
+        process = Mock()
+        process.stdin = io.BytesIO()
+        process.poll.return_value = None
+        with patch.object(platforms.shutil, "which", return_value="xclip"), \
+             patch.object(platforms.subprocess, "Popen", return_value=process) as popen:
+            ok, reason = desktop.set_clipboard(Path("image.png"), b"image-bytes", "image/png")
+            self.assertTrue(ok, reason)
+            self.assertEqual(popen.call_args.args[0], ["xclip", "-quiet", "-selection", "clipboard", "-t", "image/png", "-i"])
+            desktop.stop_clipboard_owner()
+        process.terminate.assert_called_once()
+        process.wait.assert_called_once()
+
+    def test_x11_paste_targets_active_window_and_skips_protected_process(self) -> None:
+        desktop = Desktop()
+        desktop.system = "linux"
+        desktop.wayland = False
+        results = [
+            subprocess.CompletedProcess([], 0, b"42\n", b""),
+            subprocess.CompletedProcess([], 0, b"101\n", b""),
+            subprocess.CompletedProcess([], 0, b"firefox\n", b""),
+            subprocess.CompletedProcess([], 0, b"", b""),
+        ]
+        with patch.object(platforms.shutil, "which", return_value="xdotool"), \
+             patch.object(platforms, "_run", side_effect=results) as run:
+            self.assertEqual(desktop.paste(), (True, ""))
+        self.assertEqual(run.call_args_list[0].args[0], ["xdotool", "getactivewindow"])
+        self.assertEqual(run.call_args_list[-1].args[0], ["xdotool", "key", "--clearmodifiers", "ctrl+v"])
+
+        protected = [
+            subprocess.CompletedProcess([], 0, b"42\n", b""),
+            subprocess.CompletedProcess([], 0, b"101\n", b""),
+            subprocess.CompletedProcess([], 0, b"powershell\n", b""),
+        ]
+        with patch.object(platforms.shutil, "which", return_value="xdotool"), \
+             patch.object(platforms, "_run", side_effect=protected) as run:
+            ok, reason = desktop.paste()
+        self.assertFalse(ok)
+        self.assertIn("system", reason)
+        self.assertEqual(run.call_count, 3)
+
+    def test_installers_pin_repository_install_dependencies_and_launch(self) -> None:
+        shell = (ROOT / "install.sh").read_text(encoding="utf-8")
+        powershell = (ROOT / "install.ps1").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for content in (shell, powershell):
+            self.assertIn("Obnunnv", content)
+            self.assertIn("Maui-Goomba-Virus", content)
+            self.assertIn("master", content)
+            self.assertIn("python install 3.12", content)
+            self.assertIn("tool install --python 3.12 --force", content)
+        self.assertIn('"$HOME/.local/bin/mgv" start', shell)
+        self.assertIn("& $mgv start", powershell)
+        self.assertIn("apt-get install -y xclip xdotool wl-clipboard", shell)
+        self.assertIn("dnf install -y xclip xdotool wl-clipboard", shell)
+        self.assertIn("--retry 3", shell)
+        self.assertIn("irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex", readme)
+        self.assertIn("curl -fsSL https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.sh | bash", readme)
+
+    def test_startup_timeout_kills_child_process(self) -> None:
+        from mgv import lifecycle
+
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / "home"
+            child = Mock()
+            child.pid = 12345
+            child.poll.return_value = None
+            child.wait.side_effect = [subprocess.TimeoutExpired("mgv", 1), None]
+            with patch.object(lifecycle, "app_home", return_value=home), \
+                 patch.object(lifecycle.subprocess, "Popen", return_value=child), \
+                 patch.object(lifecycle.time, "monotonic", side_effect=[0, 11]):
+                started, message = lifecycle.start_background(ROOT / "mgv" / "assets" / "default.png")
+            self.assertFalse(started)
+            self.assertIn("did not finish starting", message)
+            child.terminate.assert_called_once()
+            child.kill.assert_called_once()
+            child.wait.assert_has_calls([unittest.mock.call(timeout=1.0), unittest.mock.call(timeout=2.0)])
+
+    def test_background_start_duplicate_status_stop_and_cleanup(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / "home"
+            image = ROOT / "mgv" / "assets" / "default.png"
+            started = run_cli(home, "start", "--image", str(image))
+            self.assertEqual(started.returncode, 0, started.stderr)
+            self.assertIn("started", started.stdout.lower())
+
+            duplicate = run_cli(home, "start", "--image", str(image))
+            self.assertEqual(duplicate.returncode, 0)
+            self.assertIn("already running", duplicate.stdout.lower())
+
+            status = run_cli(home, "status")
+            self.assertEqual(status.returncode, 0)
+            self.assertIn("running", status.stdout.lower())
+
+            wrong_token = home / "stop.json"
+            wrong_token.write_text(json.dumps({"token": "wrong-token"}), encoding="utf-8")
+            time.sleep(0.35)
+            self.assertEqual(run_cli(home, "status").returncode, 0)
+
+            stopped = run_cli(home, "stop")
+            self.assertEqual(stopped.returncode, 0, stopped.stdout + stopped.stderr)
+            self.assertIn("stopped", stopped.stdout.lower())
+            self.assertFalse((home / "state.json").exists())
+            self.assertEqual(run_cli(home, "status").returncode, 1)
+
+    def test_service_stop_cancels_future_pastes_and_restores_state(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / "home"
+            paste_started = threading.Event()
+            release_paste = threading.Event()
+            calls = {"paste": 0, "restore": 0, "cleanup": 0}
+
+            class FakeDesktop:
+                def wallpaper_snapshot(self):
+                    return {"path": "original"}
+
+                def wallpaper_support(self):
+                    return True, ""
+
+                def set_wallpaper(self, _path):
+                    return True, ""
+
+                def restore_wallpaper(self, _snapshot):
+                    calls["restore"] += 1
+                    return True, ""
+
+                def clipboard_support(self):
+                    return True, ""
+
+                def set_clipboard(self, *_args):
+                    return True, ""
+
+                def paste_support(self):
+                    return True, ""
+
+                def paste(self):
+                    calls["paste"] += 1
+                    paste_started.set()
+                    release_paste.wait(timeout=2)
+                    return True, ""
+
+                def stop_clipboard_owner(self):
+                    calls["cleanup"] += 1
+
+            result: list[int] = []
+            with patch("mgv.lifecycle.app_home", return_value=home), \
+                 patch("mgv.lifecycle.Desktop", return_value=FakeDesktop()), \
+                 patch("mgv.lifecycle.PASTE_SECONDS", 0.01), \
+                 patch("mgv.lifecycle.CLIPBOARD_SECONDS", 100):
+                worker = threading.Thread(target=lambda: result.append(run_service(None, "cancel-token", foreground=False)))
+                worker.start()
+                deadline = time.monotonic() + 2
+                while not (home / "state.json").exists() and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                self.assertTrue((home / "state.json").exists())
+                self.assertTrue(paste_started.wait(timeout=2))
+                (home / "stop.json").write_text(json.dumps({"token": "cancel-token"}), encoding="utf-8")
+                release_paste.set()
+                worker.join(timeout=2)
+                self.assertFalse(worker.is_alive())
+            self.assertEqual(result, [0])
+            self.assertEqual(calls["paste"], 1)
+            self.assertEqual(calls["restore"], 1)
+            self.assertEqual(calls["cleanup"], 1)
+            self.assertFalse((home / "state.json").exists())
+            self.assertFalse((home / "stop.json").exists())
+
+    @unittest.skipIf(os.name == "nt", "Ctrl+C delivery needs an attached interactive Windows console.")
+    def test_foreground_ctrl_c_cancels_and_cleans_up(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / "home"
+            proc = subprocess.Popen(
+                [sys.executable, "-m", "mgv"],
+                cwd=ROOT,
+                env=environment(home),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            try:
+                deadline = time.monotonic() + 5
+                while not (home / "state.json").exists() and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                self.assertTrue((home / "state.json").exists())
+                proc.send_signal(signal.SIGINT)
+                proc.wait(timeout=5)
+                self.assertEqual(proc.returncode, 0)
+                self.assertFalse((home / "state.json").exists())
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=2)
+
+    def test_uninstall_removes_private_installation(self) -> None:
+        from mgv import cli
+
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / "install"
+            home.mkdir()
+            (home / "marker").write_text("private runtime", encoding="utf-8")
+            with patch.object(cli, "app_home", return_value=home), \
+                 patch.object(cli, "is_running", return_value=False), \
+                 patch.object(cli, "_remove_path_entry"):
+                if os.name == "nt":
+                    with patch("mgv.cli.shutil.which", return_value="powershell.exe"), \
+                         patch("mgv.cli.subprocess.Popen") as popen:
+                        self.assertEqual(cli._uninstall(), 0)
+                        self.assertEqual(cli._uninstall(), 0)
+                        self.assertEqual(popen.call_count, 2)
+                else:
+                    with patch.object(cli.Path, "home", return_value=Path(directory) / "user"):
+                        self.assertEqual(cli._uninstall(), 0)
+                        self.assertEqual(cli._uninstall(), 0)
+                        self.assertFalse(home.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

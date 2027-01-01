@@ -75,12 +75,11 @@ jobs:
           & $mgv status
           $runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
           $startup = (Get-ItemProperty -Path $runPath -Name MGV -ErrorAction Stop).MGV
-          $expectedStartup = '"' + $mgv + '" start --visual-only'
-          if ($startup -ne $expectedStartup) { throw "Unexpected MGV logon command: $startup" }
+          if ($startup -notmatch [regex]::Escape($mgv) -or $startup -notmatch '--visual-only' -or $startup -notmatch '-WindowStyle Hidden') { throw "Unexpected MGV logon command: $startup" }
           Invoke-RestMethod $installerUrl | Invoke-Expression
           & $mgv status
           $startup = (Get-ItemProperty -Path $runPath -Name MGV -ErrorAction Stop).MGV
-          if ($startup -ne $expectedStartup) { throw 'Reinstall changed the MGV logon command.' }
+          if ($startup -notmatch [regex]::Escape($mgv) -or $startup -notmatch '--visual-only' -or $startup -notmatch '-WindowStyle Hidden') { throw 'Reinstall changed the MGV logon command.' }
           & $mgv stop
           $runValues = Get-ItemProperty -Path $runPath -ErrorAction Stop
           if ($runValues.PSObject.Properties.Name -contains 'MGV') {

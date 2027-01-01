@@ -62,7 +62,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'MGV installed, but the background process did not start.' }
     $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
     New-Item -Path $runKey -Force | Out-Null
-    $startupCommand = '"' + $mgv + '" start --visual-only'
+    $powerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $escapedMgv = $mgv.Replace("'", "''")
+    $startupCommand = '"{0}" -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -Command "& ''{1}'' start --visual-only"' -f $powerShell, $escapedMgv
     New-ItemProperty -Path $runKey -Name 'MGV' -Value $startupCommand -PropertyType String -Force | Out-Null
     & $mgv status
     Write-Host 'MGV installed. It starts visually at sign-in. Use mgv, mgv stop, mgv status, or mgv uninstall.' -ForegroundColor Green

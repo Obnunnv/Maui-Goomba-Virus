@@ -57,10 +57,12 @@ with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     assert window.popup is first_popup
     first_popup.close()
     assert not first_popup.isVisible()
-    # Deliver one cycle tick after dismissal, then test real timer cadence below.
-    window.cycle_timer.timeout.emit()
-    assert window.popup is first_popup and first_popup.isVisible(), "dismissed image did not return on the next cycle"
-    window.cycle.pause()
+    window.cycle.set_interval(1)
+    cycle_ticks = []
+    window.cycle_timer.timeout.connect(lambda: cycle_ticks.append(time.monotonic()))
+    process_events_for(1.2)
+    assert window.popup is first_popup and first_popup.isVisible(), "dismissed image did not return on the next timer tick"
+    assert cycle_ticks, "the Qt image cycle timer did not fire"
 
     calls = []
     timer = QTimer()
@@ -75,9 +77,23 @@ with tempfile.TemporaryDirectory(prefix="mgv-portable-smoke-") as scratch:
     process_events_for(0.07)
     assert len(calls) == stopped_count, "paused image timer fired again"
 
+    visible_windows = []
+    window.cycle_timer.timeout.connect(
+        lambda: visible_windows.append(sum(widget.isVisible() for widget in app.topLevelWidgets()))
+    )
+    baseline_ticks = len(cycle_ticks)
+    cpu_before = time.process_time()
+    process_events_for(60)
+    cpu_seconds = time.process_time() - cpu_before
+    assert len(cycle_ticks) - baseline_ticks >= 50, "image cycle stopped during the 60-second event-loop soak"
+    assert window.popup is first_popup, "the image cycle created duplicate popup windows"
+    assert visible_windows and max(visible_windows) <= 2, f"too many visible MGV windows: {max(visible_windows)}"
+    assert cpu_seconds < 8, f"one-minute idle timer consumed excessive CPU ({cpu_seconds:.2f}s)"
+
     window.stop_service()
     assert not service["running"], "Stop MGV left the GUI smoke service running"
     window.close()
     assert not service["running"], "closing the portable app left MGV running"
 
-print(f"Portable GUI smoke passed; exact image={default_image()}")
+print(f"Portable GUI smoke and 60-second timer soak passed; exact image={default_image()}")
+

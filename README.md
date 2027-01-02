@@ -1,8 +1,5 @@
 # MGV
 
-MGV makes its supplied Goomba image the center of a branded desktop scene. On Windows, a lightweight panel sits on the desktop layer behind icons and ordinary app windows; changing the wallpaper does not hide the panel. MGV also sets the wallpaper and keeps its bundled image ready for the clipboard. A normal `mgv start` pastes into the active app every 10 seconds, preserving the original behavior.
-
-The portable USB app provides a small control window and repeats the image display at a user-selected interval. It is manually launched and has visible Pause, Stop, Quit, and Uninstall controls. Closing an image window dismisses it until the next scheduled appearance. USB insertion does not silently start the program.
 
 ## Install
 
@@ -20,7 +17,6 @@ Open PowerShell, paste this one line, and press Enter:
 irm https://raw.githubusercontent.com/Obnunnv/Maui-Goomba-Virus/master/install.ps1 | iex
 ```
 
-The single command downloads MGV and its private runtime, installs it, and starts it. At the next sign-in, Windows starts the visual-only desktop layer automatically. This logon mode does not modify the clipboard or send keystrokes. `mgv stop` stops MGV and removes the logon entry; installing it again enables logon startup.
 
 ## Use
 
